@@ -4,33 +4,30 @@ import { router } from 'expo-router';
 import { CustomerShell } from '@/components/customer/CustomerShell';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
 import { useCustomerProfile } from '@/components/customer/CustomerProfileContext';
-import { CostSummary, DemoNotice, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
+import { CostSummary, ShopNotice, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
 import { customerUi as c } from '@/components/customer/theme';
-import { calculateCartTotals, validateCart, validateCheckout, type CheckoutDraft } from '@/utils/orderUtils';
-import { getFishermanById, getListingById } from '@/data/mockData';
+import { validateCart, validateCheckout, type CheckoutDraft } from '@/utils/orderUtils';
 
 type TextFieldKey=keyof CheckoutDraft;
 const blank:CheckoutDraft={fullName:'',phone:'',city:'',address:'',notes:''};
 export default function Checkout() {
-  const {cart,orders,checkoutDraft,setCheckoutDraft}=useMarketplace();
+  const {cart,cartTotals:totals,fishListings,checkoutDraft,setCheckoutDraft,getFishermanById,getListingById}=useMarketplace();
   const {profile}=useCustomerProfile();
   const [draft,setDraft]=useState<CheckoutDraft>(()=>checkoutDraft ?? {
     ...blank,fullName:profile?.fullName??'',phone:profile?.phone??'',city:profile?.city??'',address:profile?.address??'',
   });
   const [error,setError]=useState('');
-  const totals=calculateCartTotals(cart);
   const first=getListingById(cart[0]?.listingId);
   const seller=first?getFishermanById(first.sellerId):null;
   const update=(key:TextFieldKey,value:string)=>{setError('');setDraft(old=>({...old,[key]:value}));};
   const proceed=()=>{
-    const err=validateCart(cart,orders.filter(o=>!o.isSample)) ?? validateCheckout(draft);
+    const err=validateCart(cart,fishListings) ?? validateCheckout(draft);
     if(err)return setError(err);
     setCheckoutDraft({...draft,fullName:draft.fullName.trim(),phone:draft.phone.trim(),city:draft.city.trim(),address:draft.address.trim(),notes:draft.notes.trim()});
     router.push('/customer/payment-method');
   };
-  if(!cart.length)return <CustomerShell back title="Checkout" hideNavPadding><DemoNotice>Your basket is empty.</DemoNotice><ShopPrimaryButton label="Go to shopping cart" onPress={()=>router.replace('/customer/cart')}/></CustomerShell>;
+  if(!cart.length)return <CustomerShell back title="Checkout" hideNavPadding><ShopNotice>Your basket is empty.</ShopNotice><ShopPrimaryButton label="Go to shopping cart" onPress={()=>router.replace('/customer/cart')}/></CustomerShell>;
   return <CustomerShell back title="Delivery & checkout" subtitle="C11 · Tell us where to bring your catch" hideNavPadding>
-    <DemoNotice>Demo checkout only · Address and phone will stay in this app session. No delivery will be arranged.</DemoNotice>
     <ShopHeading title="Delivery details" caption="Required fields are marked *"/>
     {([{key:'fullName',label:'Full name *',hint:'Your full name',keyboard:'default'},
       {key:'phone',label:'Mobile number *',hint:'07X XXX XXXX',keyboard:'phone-pad'},

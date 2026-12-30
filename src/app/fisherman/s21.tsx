@@ -187,7 +187,7 @@ export default function S21FinancialSummaryScreen() {
   const handleExportSummary = () => {
     Alert.alert(
       'Export Financial Statement (S21)',
-      `Generating Voyage Financial Statement for ${profile.name || 'Sunil Perera'}.\n\n` +
+      `Generating Voyage Financial Statement for ${profile.name || 'Fisherman'}.\n\n` +
         `• Total Revenue: ${money(aggregateMetrics.totalRevenue)}\n` +
         `• Total Recorded Expenses: ${money(aggregateMetrics.totalExpenses)}\n` +
         `• Basic Profit: ${money(aggregateMetrics.basicProfit)} (${aggregateMetrics.profitMargin}% Margin)\n` +

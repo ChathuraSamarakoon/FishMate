@@ -2,34 +2,34 @@ import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useMarketplace } from './MarketplaceContext';
 import { customerUi } from './theme';
-import { getFishermanById, getListingById } from '@/data/mockData';
 
 type Props = { sellerId: string; listingId?: string; visible: boolean; onClose: () => void };
 
 /** An interactive draft only: it never contacts the seller or sends a real message. */
 export function InquiryComposer({ sellerId, listingId, visible, onClose }: Props) {
-  const { createInquiry } = useMarketplace();
+  const { createInquiry, getFishermanById, getListingById } = useMarketplace();
   const seller = getFishermanById(sellerId);
   const listing = listingId ? getListingById(listingId) : undefined;
   const [text, setText] = useState('');
-  useEffect(() => { if (visible) setText(listing ? `Hi, is ${listing.name} still available?` : 'Hi, I would like to know more about your available fish.'); }, [visible, listing?.id]);
-  const save = () => {
+  useEffect(() => { if (visible) setText(listing ? `Hi, is ${listing.name} still available?` : 'Hi, I would like to know more about your available fish.'); }, [visible, listing]);
+  const save = async () => {
     if (!text.trim()) { Alert.alert('Message required', 'Please enter an inquiry message.'); return; }
-    createInquiry({ sellerId, message: text.trim(), listingId });
+    const res = await createInquiry({ sellerId, message: text.trim(), listingId });
+    if (!res.ok) { Alert.alert('Unable to send', res.error); return; }
     onClose();
-    Alert.alert('Saved in demo', 'This inquiry is saved locally in the prototype. No message has been sent to a fisherman.');
+    Alert.alert('Inquiry sent', 'Your inquiry has been sent to the fisherman.');
   };
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <KeyboardAvoidingView style={styles.cover} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Pressable style={styles.overlay} onPress={onClose}/>
       <View style={styles.sheet}>
         <View style={styles.handle}/>
-        <Text style={styles.eyebrow}>CUSTOMER INQUIRY · DEMO</Text>
+        <Text style={styles.eyebrow}>CUSTOMER INQUIRY</Text>
         <Text style={styles.title}>Connect with {seller?.name ?? 'the fisherman'}</Text>
-        <Text style={styles.note}>Write your request below. This prototype saves it on this device only.</Text>
+        <Text style={styles.note}>Write your request below.</Text>
         {listing ? <Text style={styles.listing}>{listing.name} • Rs. {listing.price.toLocaleString()}/kg</Text> : null}
         <TextInput multiline maxLength={500} value={text} onChangeText={setText} style={styles.textarea} accessibilityLabel="Inquiry message" placeholder="Type a message" placeholderTextColor="#98A8AD" textAlignVertical="top"/>
-        <Pressable style={styles.send} accessibilityRole="button" onPress={save}><Text style={styles.sendText}>Save demo inquiry</Text></Pressable>
+        <Pressable style={styles.send} accessibilityRole="button" onPress={save}><Text style={styles.sendText}>Save inquiry</Text></Pressable>
         <Pressable style={styles.cancel} accessibilityRole="button" onPress={onClose}><Text style={styles.cancelText}>Cancel</Text></Pressable>
       </View>
     </KeyboardAvoidingView>

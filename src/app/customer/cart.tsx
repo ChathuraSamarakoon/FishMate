@@ -2,30 +2,27 @@ import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { CustomerShell } from '@/components/customer/CustomerShell';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
-import { CostSummary, DemoNotice, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
+import { CostSummary, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
 import { CustomerIcon } from '@/components/customer/Icon';
 import { customerUi as c } from '@/components/customer/theme';
-import { getFishermanById, getListingById } from '@/data/mockData';
-import { calculateCartTotals, formatMoney, toHalfKg, validateCart } from '@/utils/orderUtils';
+import { formatMoney, toHalfKg, validateCart } from '@/utils/orderUtils';
 
 export default function ShoppingCart() {
-  const {cart,orders,remainingStock,updateCartQuantity,removeFromCart,clearCart}=useMarketplace();
-  const totals=calculateCartTotals(cart);
+  const {cart,cartTotals:totals,fishListings,remainingStock,updateCartQuantity,removeFromCart,clearCart,getFishermanById,getListingById}=useMarketplace();
   const first=getListingById(cart[0]?.listingId);
   const seller=first?getFishermanById(first.sellerId):null;
-  const change=(id:string,kg:number)=>{
-    if(kg<0.5){removeFromCart(id);return;}
-    const result=updateCartQuantity(id,toHalfKg(kg));
+  const change=async (id:string,kg:number)=>{
+    if(kg<0.5){await removeFromCart(id);return;}
+    const result=await updateCartQuantity(id,toHalfKg(kg));
     if(!result.ok) Alert.alert('Quantity limit',result.error);
   };
   const goCheckout=()=>{
-    const err=validateCart(cart,orders.filter(v=>!v.isSample));
+    const err=validateCart(cart,fishListings);
     if(err) return Alert.alert('Review cart',err);
     router.push('/customer/checkout');
   };
   return <CustomerShell back title="Shopping cart" subtitle="C10 · Review your fresh picks" hideNavPadding>
-    <DemoNotice>Frontend demo · This cart does not send any purchase to a fisherman.</DemoNotice>
-    {cart.length===0?<View style={s.empty}><CustomerIcon name="bag" size={46} color={c.tealDark}/><Text style={s.emptyTitle}>Your cart is waiting for fresh fish</Text><Text style={s.emptyBody}>Browse today's catches and add a fish to start a demo checkout.</Text><ShopPrimaryButton label="Explore fresh seafood" onPress={()=>router.replace('/customer/search')}/></View>:
+    {cart.length===0?<View style={s.empty}><CustomerIcon name="bag" size={46} color={c.tealDark}/><Text style={s.emptyTitle}>Your cart is waiting for fresh fish</Text><Text style={s.emptyBody}>Browse today's catches and add a fish to start a checkout.</Text><ShopPrimaryButton label="Explore fresh seafood" onPress={()=>router.replace('/customer/search')}/></View>:
     <>
       <ShopHeading title={`Your basket (${cart.length})`} caption="One fisherman per checkout · quantities in 0.5 kg increments" />
       {seller?<View style={s.seller}><Image source={seller.avatar} style={s.sellerImage}/><View style={{flex:1}}><Text style={s.sellerName}>{seller.name}</Text><Text style={s.sellerMeta}>{seller.village} · seller of this order</Text></View></View>:null}
@@ -45,7 +42,7 @@ export default function ShoppingCart() {
           <View style={s.right}><Pressable accessibilityLabel={`Remove ${item.name}`} onPress={()=>removeFromCart(item.id)}><Text style={s.remove}>✕</Text></Pressable><Text style={s.linePrice}>{formatMoney(item.price*entry.kg)}</Text></View>
         </View>;
       })}
-      <Pressable style={s.clear} onPress={()=>Alert.alert('Clear cart?','Remove every item from this demo basket?', [{text:'Keep items',style:'cancel'},{text:'Clear cart',style:'destructive',onPress:clearCart}])}><Text style={s.clearText}>Clear basket</Text></Pressable>
+      <Pressable style={s.clear} onPress={()=>Alert.alert('Clear cart?','Remove every item from this basket?', [{text:'Keep items',style:'cancel'},{text:'Clear cart',style:'destructive',onPress:()=>{void clearCart();}}])}><Text style={s.clearText}>Clear basket</Text></Pressable>
       <CostSummary {...totals}/>
       <ShopPrimaryButton label="Proceed to checkout" onPress={goCheckout}/>
       <ShopPrimaryButton alternate label="Continue shopping" onPress={()=>router.push('/customer/search')}/>

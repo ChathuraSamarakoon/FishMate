@@ -1,4 +1,4 @@
-import type { DemoInquiry, InquiryStatus } from '@/components/customer/MarketplaceContext';
+import type { CustomerInquiry, InquiryStatus } from '@/components/customer/MarketplaceContext';
 
 export const inquiryStatusLabels: Record<InquiryStatus, string> = {
   pending: 'Pending',
@@ -18,7 +18,7 @@ export function formatInquiryTime(iso: string) {
   return date.toLocaleTimeString('en-LK', { hour: 'numeric', minute: '2-digit' });
 }
 
-export function filterInquiries(inquiries: DemoInquiry[], status: InquiryStatus | 'all', query: string): DemoInquiry[] {
+export function filterInquiries(inquiries: CustomerInquiry[], status: InquiryStatus | 'all', query: string): CustomerInquiry[] {
   const q = query.trim().toLowerCase();
   return inquiries.filter((entry) => {
     if (status !== 'all' && entry.status !== status) return false;
@@ -42,6 +42,6 @@ export function validateInquiryKg(raw: string, availableKg?: number): string | n
     return 'Enter a valid quantity in kilograms.';
   }
   if (!Number.isInteger(value * 2)) return 'Please use 0.5 kg increments.';
-  if (availableKg !== undefined && value > availableKg) return `Only ${availableKg} kg is available in this demo listing.`;
+  if (availableKg !== undefined && value > availableKg) return `Only ${availableKg} kg is available listing.`;
   return null;
 }

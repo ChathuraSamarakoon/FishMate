@@ -6,26 +6,25 @@ import { CustomerIcon } from '@/components/customer/Icon';
 import { InquiryNotice, InquiryStatusPill } from '@/components/customer/InquiryUI';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
 import { customerUi as c } from '@/components/customer/theme';
-import { getFishermanById, getListingById } from '@/data/mockData';
 import { formatInquiryDate, formatInquiryTime } from '@/utils/inquiryUtils';
 
 export default function InquiryDetailsScreen() {
   const { id, created } = useLocalSearchParams<{ id?: string; created?: string }>();
-  const { inquiries, changeInquiryStatus } = useMarketplace();
+  const { inquiries, changeInquiryStatus, getFishermanById, getListingById } = useMarketplace();
   const [confirmClose, setConfirmClose] = useState(false);
   const inquiry = inquiries.find(entry => entry.id === id);
   const seller = inquiry ? getFishermanById(inquiry.sellerId) : undefined;
   const listing = inquiry?.listingId ? getListingById(inquiry.listingId) : undefined;
 
   if (!inquiry) return <CustomerShell back title="Inquiry not found" subtitle="C07 · Inquiry details" hideNavPadding>
-    <View style={styles.notFound}><CustomerIcon name="message" color={c.tealDark} size={32}/><Text style={styles.notFoundTitle}>Inquiry unavailable</Text><Text style={styles.notFoundText}>This request is not in the current demo session. New inquiries reset when the app is fully restarted.</Text></View>
+    <View style={styles.notFound}><CustomerIcon name="message" color={c.tealDark} size={32}/><Text style={styles.notFoundTitle}>Inquiry unavailable</Text><Text style={styles.notFoundText}>This inquiry is unavailable.</Text></View>
     <Pressable onPress={() => router.replace('/customer/inquiries')} style={styles.primaryButton}><Text style={styles.buttonLabel}>Back to my inquiries</Text></Pressable>
   </CustomerShell>;
 
   return <CustomerShell back title="Inquiry details" subtitle="C07 · Connection history" hideNavPadding>
-    {created === '1' ? <View style={styles.successBanner}><CustomerIcon name="check" color="#168B67" size={20}/><View style={{ flex: 1 }}><Text style={styles.successTitle}>Inquiry saved successfully</Text><Text style={styles.successCopy}>It's in your demo history, but no real message was sent.</Text></View></View> : null}
+    {created === '1' ? <View style={styles.successBanner}><CustomerIcon name="check" color="#168B67" size={20}/><View style={{ flex: 1 }}><Text style={styles.successTitle}>Inquiry saved successfully</Text><Text style={styles.successCopy}>View replies here.</Text></View></View> : null}
     <View style={styles.headingCard}>
-      <View style={styles.headingTop}><Text style={styles.idText}>FISHMATE INQUIRY · {inquiry.isSample ? 'SAMPLE' : 'LOCAL DEMO'}</Text><InquiryStatusPill status={inquiry.status}/></View>
+      <View style={styles.headingTop}><Text style={styles.idText}>FISHMATE INQUIRY · </Text><InquiryStatusPill status={inquiry.status}/></View>
       <Text style={styles.headingTitle}>{listing?.name ?? 'General fishing inquiry'}</Text>
       <Text style={styles.headingSub}>Requested on {formatInquiryDate(inquiry.createdAt)} at {formatInquiryTime(inquiry.createdAt)}</Text>
       <View style={styles.ornament}/>
@@ -51,24 +50,22 @@ export default function InquiryDetailsScreen() {
 
     <Text style={styles.sectionTitle}>Inquiry timeline</Text>
     <View style={styles.timeline}>
-      <View style={styles.timelineRow}><View style={styles.dotComplete}><CustomerIcon name="check" color="#FFFFFF" size={12}/></View><View style={styles.timelineText}><Text style={styles.timelineTitle}>Inquiry created in demo</Text><Text style={styles.timelineSub}>{formatInquiryDate(inquiry.createdAt)} · {formatInquiryTime(inquiry.createdAt)}</Text><Text style={styles.timelineSub}>Saved locally; not delivered to a seller</Text></View></View>
-      {inquiry.demoReply ? <View style={styles.timelineRow}><View style={styles.dotComplete}><CustomerIcon name="check" color="#FFFFFF" size={12}/></View><View style={styles.timelineText}><Text style={styles.timelineTitle}>Sample seller response</Text><Text style={styles.timelineSub}>Illustrative reply · not a real conversation</Text></View></View> : null}
-      {inquiry.status === 'closed' ? <View style={styles.timelineRow}><View style={styles.dotMuted}><CustomerIcon name="check" color="#FFFFFF" size={12}/></View><View style={styles.timelineText}><Text style={styles.timelineTitle}>Inquiry closed</Text><Text style={styles.timelineSub}>Closed within the prototype</Text></View></View> : null}
-      {inquiry.status === 'pending' ? <View style={styles.timelineRow}><View style={styles.dotPending}/><View style={styles.timelineText}><Text style={styles.timelineTitle}>Pending (demo status)</Text><Text style={styles.timelineSub}>No live seller response is expected</Text></View></View> : null}
+      <View style={styles.timelineRow}><View style={styles.dotComplete}><CustomerIcon name="check" color="#FFFFFF" size={12}/></View><View style={styles.timelineText}><Text style={styles.timelineTitle}>Inquiry created</Text><Text style={styles.timelineSub}>{formatInquiryDate(inquiry.createdAt)} · {formatInquiryTime(inquiry.createdAt)}</Text><Text style={styles.timelineSub}>Inquiry saved</Text></View></View>
+      {inquiry.status === 'closed' ? <View style={styles.timelineRow}><View style={styles.dotMuted}><CustomerIcon name="check" color="#FFFFFF" size={12}/></View><View style={styles.timelineText}><Text style={styles.timelineTitle}>Inquiry closed</Text><Text style={styles.timelineSub}>Closed</Text></View></View> : null}
+      {inquiry.status === 'pending' ? <View style={styles.timelineRow}><View style={styles.dotPending}/><View style={styles.timelineText}><Text style={styles.timelineTitle}>Pending</Text><Text style={styles.timelineSub}>Waiting for a reply</Text></View></View> : null}
     </View>
 
     <Text style={styles.sectionTitle}>Your message</Text>
     <View style={styles.messageCard}><Text style={styles.eyebrow}>CUSTOMER · ORIGINAL INQUIRY</Text><Text style={styles.message}>{inquiry.message}</Text><Text style={styles.messageFoot}>{formatInquiryDate(inquiry.createdAt)}</Text></View>
-    {inquiry.demoReply ? <View style={styles.replyCard}><View style={styles.replyTop}><CustomerIcon name="message" color={c.tealDark} size={18}/><Text style={styles.replyLabel}>SAMPLE SELLER REPLY</Text></View><Text style={styles.message}>{inquiry.demoReply}</Text><Text style={styles.replyDisclaimer}>This response was pre-written for demonstration only.</Text></View> : null}
+    {inquiry.sellerReply ? <View style={styles.replyCard}><View style={styles.replyTop}><CustomerIcon name="message" color={c.tealDark} size={18}/><Text style={styles.replyLabel}>SELLER REPLY</Text></View><Text style={styles.message}>{inquiry.sellerReply}</Text><Text style={styles.replyDisclaimer}></Text></View> : null}
 
     <Text style={styles.sectionTitle}>What would you like to do?</Text>
     <Pressable onPress={() => router.replace('/customer/inquiries')} style={styles.primaryButton}><CustomerIcon name="message" color="#FFFFFF" size={19}/><Text style={styles.buttonLabel}>Back to my inquiries</Text></Pressable>
     {seller ? <Pressable onPress={() => router.push({ pathname: '/customer/connect', params: { sellerId: seller.id, ...(listing ? { listingId: listing.id } : {}) } })} style={styles.secondaryButton}><CustomerIcon name="plus" color={c.tealDark} size={19}/><Text style={styles.secondaryLabel}>Ask another question</Text></Pressable> : null}
     {inquiry.status !== 'closed' ? (
-      confirmClose ? <View style={styles.confirmCard}><Text style={styles.confirmTitle}>Close this inquiry?</Text><Text style={styles.confirmText}>This only changes its local demo status. It won't contact the seller.</Text><View style={styles.confirmActions}><Pressable onPress={() => setConfirmClose(false)} style={styles.cancelBtn}><Text style={styles.cancelText}>Cancel</Text></Pressable><Pressable onPress={() => { changeInquiryStatus(inquiry.id, 'closed'); setConfirmClose(false); }} style={styles.closeBtn}><Text style={styles.closeText}>Yes, close</Text></Pressable></View></View>
+      confirmClose ? <View style={styles.confirmCard}><Text style={styles.confirmTitle}>Close this inquiry?</Text><Text style={styles.confirmText}>You can reopen this inquiry later.</Text><View style={styles.confirmActions}><Pressable onPress={() => setConfirmClose(false)} style={styles.cancelBtn}><Text style={styles.cancelText}>Cancel</Text></Pressable><Pressable onPress={() => { changeInquiryStatus(inquiry.id, 'closed'); setConfirmClose(false); }} style={styles.closeBtn}><Text style={styles.closeText}>Yes, close</Text></Pressable></View></View>
         : <Pressable onPress={() => setConfirmClose(true)} style={styles.textAction}><Text style={styles.textActionLabel}>Close inquiry</Text></Pressable>
-    ) : <Pressable onPress={() => changeInquiryStatus(inquiry.id, 'pending')} style={styles.textAction}><Text style={styles.textActionLabel}>Reopen demo inquiry</Text></Pressable>}
-    <Text style={styles.disclaimer}>FishMate frontend prototype · Records are stored in memory and reset after a full restart.</Text>
+    ) : <Pressable onPress={() => changeInquiryStatus(inquiry.id, 'pending')} style={styles.textAction}><Text style={styles.textActionLabel}>Reopen inquiry</Text></Pressable>}
   </CustomerShell>;
 }
 

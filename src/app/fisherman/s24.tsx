@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -34,9 +33,11 @@ export default function S24AcceptRejectScreen() {
   }>();
   const { orders, updateOrder } = useFisherman();
 
-  const order =
-    orders.find((o) => o.id === params.id || o.orderNumber === params.orderNumber) ||
-    orders[0];
+  const order = orders.find((item) =>
+    params.id ? item.id === params.id : item.orderNumber === params.orderNumber,
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const [mode, setMode] = useState<'accept' | 'reject'>(
     params.initialAction === 'reject' ? 'reject' : 'accept',
@@ -52,6 +53,7 @@ export default function S24AcceptRejectScreen() {
           <Text style={styles.sheetTitle}>Order Record Not Found</Text>
           <Pressable
             accessibilityRole="button"
+            disabled={submitting}
             onPress={() => router.replace('/fisherman/s22')}
             style={styles.cancelBtn}
           >
@@ -62,55 +64,49 @@ export default function S24AcceptRejectScreen() {
     );
   }
 
-  const handleCancel = () => {
+  const openOrderDetails = () => {
     router.replace({
       pathname: '/fisherman/s23' as never,
       params: { id: order.id, orderNumber: order.orderNumber },
     });
   };
 
-  const handleConfirmAction = () => {
-    if (mode === 'accept') {
-      updateOrder(order.id, {
-        status: 'confirmed',
-        deliveryTime: `Target Dispatch in ${prepTime}`,
-      });
+  if (order.status !== 'pending' && !submitting) {
+    return (
+      <View style={styles.sheetBackdrop}>
+        <View style={styles.sheetCard}>
+          <Text style={styles.sheetTitle}>Order already {order.status}</Text>
+          <Pressable accessibilityRole="button" onPress={openOrderDetails} style={styles.cancelBtn}>
+            <Text style={styles.cancelBtnText}>View Order Details</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
-      Alert.alert(
-        'Order Accepted (S24)',
-        `Order ${order.orderNumber} confirmed with ${prepTime} preparation window. Buyer has been notified via SMS.`,
-        [
-          {
-            text: 'View Order Details (S23)',
-            onPress: () => {
-              router.replace({
-                pathname: '/fisherman/s23' as never,
-                params: { id: order.id, orderNumber: order.orderNumber },
-              });
-            },
-          },
-        ],
-      );
-    } else {
-      const finalReason = customNote.trim() ? `${selectedReason}: ${customNote.trim()}` : selectedReason;
-
-      updateOrder(order.id, {
-        status: 'cancelled',
-        rejectionReason: finalReason,
-      });
-
-      Alert.alert(
-        'Order Declined (S24)',
-        `Order ${order.orderNumber} has been rejected (${finalReason}). Buyer notified.`,
-        [
-          {
-            text: 'Return to Orders (S22)',
-            onPress: () => {
-              router.replace('/fisherman/s22');
-            },
-          },
-        ],
-      );
+  const handleConfirmAction = async () => {
+    if (submitting || order.status !== 'pending') return;
+    setSubmitting(true);
+    setError('');
+    const note = customNote.trim();
+    try {
+      if (mode === 'accept') {
+        await updateOrder(order.id, {
+          status: 'confirmed',
+          deliveryTime: `Target Dispatch in ${prepTime}`,
+          note: note || undefined,
+        });
+        openOrderDetails();
+      } else {
+        await updateOrder(order.id, {
+          status: 'cancelled',
+          rejectionReason: note ? `${selectedReason}: ${note}` : selectedReason,
+        });
+        router.replace('/fisherman/s22');
+      }
+    } catch (err) {
+      setSubmitting(false);
+      setError(err instanceof Error ? err.message : 'Could not update the order. Please try again.');
     }
   };
 
@@ -123,7 +119,7 @@ export default function S24AcceptRejectScreen() {
         {/* GRAB PILL */}
         <View style={styles.grabHandle} />
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           {/* HEADER ROW */}
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
@@ -134,14 +130,15 @@ export default function S24AcceptRejectScreen() {
                 <Text style={styles.sheetSubtitle}>ORDER RESPONSE DISPATCHER</Text>
               </View>
               <Text numberOfLines={1} style={styles.sheetTitle}>
-                {mode === 'accept' ? 'Accept Customer Order' : 'Decline Customer Order'}
+                {submitting ? 'Saving...' : mode === 'accept' ? 'Accept Customer Order' : 'Decline Customer Order'}
               </Text>
             </View>
 
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Cancel"
-              onPress={handleCancel}
+              disabled={submitting}
+              onPress={openOrderDetails}
               style={styles.closeBtn}
             >
               <Text style={styles.closeBtnText}>✕</Text>
@@ -167,6 +164,7 @@ export default function S24AcceptRejectScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: mode === 'accept' }}
+              disabled={submitting}
               onPress={() => setMode('accept')}
               style={[styles.modeTab, mode === 'accept' && styles.modeTabAcceptActive]}
             >
@@ -185,6 +183,7 @@ export default function S24AcceptRejectScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: mode === 'reject' }}
+              disabled={submitting}
               onPress={() => setMode('reject')}
               style={[styles.modeTab, mode === 'reject' && styles.modeTabRejectActive]}
             >
@@ -212,6 +211,7 @@ export default function S24AcceptRejectScreen() {
                     <Pressable
                       key={time}
                       accessibilityRole="button"
+                      disabled={submitting}
                       onPress={() => setPrepTime(time)}
                       style={[styles.timeChip, isSelected && styles.timeChipActive]}
                     >
@@ -245,9 +245,10 @@ export default function S24AcceptRejectScreen() {
               </View>
 
               <Text style={[styles.sectionLabel, { marginTop: 14 }]}>
-                3. OPTIONAL NOTE TO BUYER (SMS)
+                3. OPTIONAL NOTE TO BUYER
               </Text>
               <TextInput
+                editable={!submitting}
                 value={customNote}
                 onChangeText={setCustomNote}
                 placeholder="e.g. Steaks will be cut thick as requested and vacuum chilled."
@@ -266,6 +267,7 @@ export default function S24AcceptRejectScreen() {
                     <Pressable
                       key={reason}
                       accessibilityRole="button"
+                      disabled={submitting}
                       onPress={() => setSelectedReason(reason)}
                       style={[styles.reasonRow, isSelected && styles.reasonRowSelected]}
                     >
@@ -289,6 +291,7 @@ export default function S24AcceptRejectScreen() {
                 ADDITIONAL DETAILS (OPTIONAL)
               </Text>
               <TextInput
+                editable={!submitting}
                 value={customNote}
                 onChangeText={setCustomNote}
                 placeholder="Reason details explained to customer..."
@@ -300,9 +303,11 @@ export default function S24AcceptRejectScreen() {
 
           {/* BOTTOM ACTIONS */}
           <View style={styles.actionCol}>
+            {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={mode === 'accept' ? 'Confirm and accept order' : 'Confirm and decline order'}
+              disabled={submitting}
               onPress={handleConfirmAction}
               style={[
                 styles.primaryConfirmBtn,
@@ -310,13 +315,14 @@ export default function S24AcceptRejectScreen() {
               ]}
             >
               <Text style={styles.primaryConfirmBtnText}>
-                {mode === 'accept' ? '✓ Confirm & Accept Order' : '✕ Decline Customer Order'}
+                {submitting ? 'Saving...' : mode === 'accept' ? '✓ Confirm & Accept Order' : '✕ Decline Customer Order'}
               </Text>
             </Pressable>
 
             <Pressable
               accessibilityRole="button"
-              onPress={handleCancel}
+              disabled={submitting}
+              onPress={openOrderDetails}
               style={styles.cancelBtn}
             >
               <Text style={styles.cancelBtnText}>Cancel & Return to Order (S23)</Text>
@@ -357,6 +363,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: 12,
   },
+  error: { color: ui.danger, fontWeight: '700', textAlign: 'center' },
   scrollContent: {
     paddingBottom: 20,
   },

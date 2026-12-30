@@ -22,11 +22,13 @@ const FISHING_ZONES = [
   { id: 'z4', name: 'Coastal Mud Flats (6 nm)', target: 'Jumbo Prawns & Crab', depth: '35m' },
 ];
 
-const DATE_PRESETS = [
-  { label: 'Today (15 Nov)', value: 'Today, 15 Nov 2026' },
-  { label: 'Tomorrow (16 Nov)', value: 'Tomorrow, 16 Nov 2026' },
-  { label: 'Yesterday (14 Nov)', value: 'Yesterday, 14 Nov 2026' },
-];
+function tripDates() {
+  return ['Today', 'Tomorrow', 'Yesterday'].map((label, index) => {
+    const date = new Date();
+    date.setDate(date.getDate() + [0, 1, -1][index]);
+    return { label, value: date.toLocaleDateString('sv-SE') };
+  });
+}
 
 const DEPARTURE_PRESETS = [
   '03:30 AM (Dawn)',
@@ -57,7 +59,7 @@ export default function S14EditTripScreen() {
   const trip = trips.find((t) => t.id === id) || trips[0];
 
   // Helper to parse prefilled date and time
-  const initialDate = trip?.tripDate || (trip?.departureDate ? trip.departureDate.split(',')[0] : 'Today, 15 Nov 2026');
+  const initialDate = trip?.tripDate || (trip?.departureDate ? trip.departureDate.split(',')[0] : tripDates()[0].value);
   const initialDepartureTime = trip?.departureDate && trip.departureDate.includes(',')
     ? trip.departureDate.split(',')[1]?.trim() || '03:30 AM'
     : '03:30 AM';
@@ -70,9 +72,9 @@ export default function S14EditTripScreen() {
   const [isOvernight, setIsOvernight] = useState(Boolean(trip?.isOvernight));
 
   const [fishingLocation, setFishingLocation] = useState(trip?.harbor || FISHING_ZONES[0].name);
-  const [boatName, setBoatName] = useState(trip?.boatName || profile.boatName || 'Sagara Rani II');
-  const [boatRegNumber, setBoatRegNumber] = useState(profile.registrationNumber ?? 'CFV-A-4198-NEG');
-  const [boatMooring, setBoatMooring] = useState(profile.harborMooring ?? 'Berth A-07, Pier Gate 02');
+  const [boatName, setBoatName] = useState(trip?.boatName || profile.boatName || '');
+  const [boatRegNumber, setBoatRegNumber] = useState(profile.registrationNumber ?? '');
+  const [boatMooring, setBoatMooring] = useState(profile.harborMooring ?? '');
   const [crewCount, setCrewCount] = useState(trip?.crewCount ? String(trip.crewCount) : '4');
 
   // Validation errors
@@ -250,7 +252,7 @@ export default function S14EditTripScreen() {
         </View>
 
         <View style={styles.presetChipsWrap}>
-          {DATE_PRESETS.map((preset) => {
+          {tripDates().map((preset) => {
             const isSelected = tripDate.includes(preset.value) || tripDate === preset.value;
             return (
               <Pressable
@@ -454,7 +456,7 @@ export default function S14EditTripScreen() {
               setBoatName(txt);
               if (txt.trim()) setBoatError('');
             }}
-            placeholder="e.g. Sagara Rani II"
+            placeholder="e.g. "
             placeholderTextColor={ui.muted}
             style={styles.input}
           />
@@ -466,7 +468,7 @@ export default function S14EditTripScreen() {
           <TextInput
             value={boatRegNumber}
             onChangeText={setBoatRegNumber}
-            placeholder="e.g. CFV-A-4198-NEG"
+            placeholder="e.g. "
             placeholderTextColor={ui.muted}
             style={styles.input}
           />

@@ -81,10 +81,10 @@ export default function S07ListingDetailsScreen() {
 
   // Metadata
   const displayListingDate =
-    listing.listingDate || 'Today, 05:30 AM (Nov 14, 2026 · Morning Boat Landing)';
+    listing.listingDate || '';
   const displaySellingLocation =
     listing.sellingLocation ||
-    `${profile.village} · ${profile.stallAddress ?? 'Stall #14, Pier Gate 02, Marine Drive'}`;
+    `${profile.village} · ${profile.stallAddress ?? ''}`;
   const totalBatchWorth = listing.price * listing.availableKg;
 
   // 02. BUTTON & NAVIGATION ACTIONS
@@ -440,50 +440,6 @@ export default function S07ListingDetailsScreen() {
               </View>
             </View>
 
-            {/* BUYER ACTION BUTTONS DEMO */}
-            <View style={styles.customerActionButtonsRow}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({
-                    pathname: '/customer/connect',
-                    params: { sellerId: profile.id, listingId: listing.id },
-                  } as never)
-                }
-                style={styles.customerAskBtn}
-              >
-                <FishermanIcon name="message" size={16} color={ui.tealDark} />
-                <Text style={styles.customerAskBtnText}>Ask Seller</Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  Alert.alert(
-                    'Customer View Simulation',
-                    `In customer app, this adds ${orderQty.toFixed(1)} kg of ${listing.name} to the buyer cart.\n\nTotal: ${money(listing.price * orderQty)}`,
-                  )
-                }
-                style={[
-                  styles.customerAddCartBtn,
-                  isUnavailable && styles.customerAddCartDisabled,
-                ]}
-                disabled={isUnavailable}
-              >
-                <FishermanIcon name="bag" size={16} color="#FFFFFF" />
-                <Text style={styles.customerAddCartBtnText}>
-                  {isUnavailable ? 'Sold Out' : 'Add to Basket'}
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* GUARANTEE BADGE */}
-            <View style={styles.guaranteePill}>
-              <FishermanIcon name="check" size={13} color={ui.tealDark} />
-              <Text style={styles.guaranteePillText}>
-                FishMate 100% Pier-Freshness Guarantee · Same-day landed catch
-              </Text>
-            </View>
           </View>
         </View>
       ) : null}
@@ -669,7 +625,7 @@ export default function S07ListingDetailsScreen() {
                 <Text style={styles.locationItemLabel}>Selling & Pickup Location</Text>
                 <Text style={styles.locationItemValue}>{displaySellingLocation}</Text>
                 <Text style={styles.locationItemSub}>
-                  Mooring: {profile.harborMooring ?? 'Berth A-07 (Opposite Ice Factory)'}
+                  Mooring: {profile.harborMooring ?? ''}
                 </Text>
               </View>
             </View>

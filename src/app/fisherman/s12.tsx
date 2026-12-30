@@ -24,11 +24,13 @@ const FISHING_ZONES = [
   { id: 'z4', name: 'Coastal Mud Flats (6 nm)', target: 'Jumbo Prawns & Crab', depth: '35m' },
 ];
 
-const DATE_PRESETS = [
-  { label: 'Today (15 Nov)', value: 'Today, 15 Nov 2026' },
-  { label: 'Tomorrow (16 Nov)', value: 'Tomorrow, 16 Nov 2026' },
-  { label: 'Yesterday (14 Nov)', value: 'Yesterday, 14 Nov 2026' },
-];
+function tripDates() {
+  return ['Today', 'Tomorrow', 'Yesterday'].map((label, index) => {
+    const date = new Date();
+    date.setDate(date.getDate() + [0, 1, -1][index]);
+    return { label, value: date.toLocaleDateString('sv-SE') };
+  });
+}
 
 const DEPARTURE_PRESETS = [
   '03:30 AM (Dawn)',
@@ -55,23 +57,23 @@ export default function S12NewTripScreen() {
   const { addTrip, profile, trips } = useFisherman();
 
   // 01. TRIP DATE & TIME STATES
-  const [tripDate, setTripDate] = useState('Today, 15 Nov 2026');
+  const [tripDate, setTripDate] = useState(tripDates()[0].value);
   const [departureTime, setDepartureTime] = useState('03:30 AM');
   const [returnTime, setReturnTime] = useState('10:30 AM');
   const [isOvernight, setIsOvernight] = useState(false);
 
   // 01. FISHING LOCATION & BOAT DETAILS
   const [fishingLocation, setFishingLocation] = useState(FISHING_ZONES[0].name);
-  const [boatName, setBoatName] = useState(profile.boatName ?? 'Sagara Rani II');
-  const [boatRegNumber, setBoatRegNumber] = useState(profile.registrationNumber ?? 'CFV-A-4198-NEG');
-  const [boatMooring, setBoatMooring] = useState(profile.harborMooring ?? 'Berth A-07, Pier Gate 02');
+  const [boatName, setBoatName] = useState(profile.boatName ?? '');
+  const [boatRegNumber, setBoatRegNumber] = useState(profile.registrationNumber ?? '');
+  const [boatMooring, setBoatMooring] = useState(profile.harborMooring ?? '');
 
   // CREW & EXPENSES
-  const [crewCount, setCrewCount] = useState('4');
-  const [fuelCost, setFuelCost] = useState('14500');
-  const [iceCost, setIceCost] = useState('6500');
-  const [baitCost, setBaitCost] = useState('3200');
-  const [harborFee] = useState('1800');
+  const [crewCount, setCrewCount] = useState('');
+  const [fuelCost, setFuelCost] = useState('');
+  const [iceCost, setIceCost] = useState('');
+  const [baitCost, setBaitCost] = useState('');
+  const [harborFee] = useState('');
 
   // 03. VALIDATION ERROR STATES
   const [dateError, setDateError] = useState('');
@@ -82,7 +84,7 @@ export default function S12NewTripScreen() {
 
   // Custom date picker modal
   const [customDateModalVisible, setCustomDateModalVisible] = useState(false);
-  const [customDateInput, setCustomDateInput] = useState('17 Nov 2026');
+  const [customDateInput, setCustomDateInput] = useState('');
 
   const totalExpense =
     (parseFloat(fuelCost) || 0) +
@@ -233,7 +235,7 @@ export default function S12NewTripScreen() {
             setBoatName(val);
             if (val.trim()) setBoatError('');
           }}
-          placeholder="e.g. Sagara Rani II"
+          placeholder="e.g. "
           placeholderTextColor={ui.mutedLight}
           style={[styles.input, boatError ? styles.inputError : null]}
         />
@@ -250,7 +252,7 @@ export default function S12NewTripScreen() {
                 setBoatRegNumber(val);
                 if (val.trim()) setBoatError('');
               }}
-              placeholder="CFV-A-4198-NEG"
+              placeholder=""
               placeholderTextColor={ui.mutedLight}
               style={[styles.input, boatError ? styles.inputError : null]}
             />
@@ -294,7 +296,7 @@ export default function S12NewTripScreen() {
         {/* DATE PRESETS */}
         <Text style={styles.subInputLabel}>Quick Date Presets:</Text>
         <View style={styles.chipsWrap}>
-          {DATE_PRESETS.map((p) => {
+          {tripDates().map((p) => {
             const isMatch = tripDate === p.value;
             return (
               <Pressable

@@ -27,8 +27,8 @@ const prawns = require('../../../assets/customer/prawns.jpg');
 const blueCrab = require('../../../assets/customer/blue_crab.jpg');
 
 const PROFILE_PHOTO_PRESETS = [
-  { id: 'p1', label: 'Sunil (Master Fisherman)', source: fisherman1 },
-  { id: 'p2', label: 'Kasun (Landing Specialist)', source: fisherman2 },
+  { id: 'p1', label: 'Portrait 1', source: fisherman1 },
+  { id: 'p2', label: 'Portrait 2', source: fisherman2 },
 ];
 
 const SHOP_PHOTO_PRESETS = [
@@ -72,13 +72,13 @@ export default function S03EditProfileScreen() {
   const [village, setVillage] = useState(profile.village);
   const [title, setTitle] = useState(profile.title);
   const [bio, setBio] = useState(profile.bio);
-  const [boatName, setBoatName] = useState(profile.boatName ?? 'Sagara Rani II');
+  const [boatName, setBoatName] = useState(profile.boatName ?? '');
   const [registrationNumber, setRegistrationNumber] = useState(
-    profile.registrationNumber ?? 'CFV-A-4198-NEG',
+    profile.registrationNumber ?? '',
   );
   const [specialties, setSpecialties] = useState<string[]>(profile.specialties ?? []);
   const [avatar, setAvatar] = useState<any>(profile.avatar);
-  const [shopImages, setShopImages] = useState<any[]>(profile.shopImages ?? [shop1, shop2]);
+  const [shopImages, setShopImages] = useState<any[]>(profile.shopImages ?? []);
 
   // Validation state
   const [nameError, setNameError] = useState('');
@@ -95,8 +95,8 @@ export default function S03EditProfileScreen() {
     village !== profile.village ||
     title !== profile.title ||
     bio !== profile.bio ||
-    boatName !== (profile.boatName ?? 'Sagara Rani II') ||
-    registrationNumber !== (profile.registrationNumber ?? 'CFV-A-4198-NEG') ||
+    boatName !== (profile.boatName ?? '') ||
+    registrationNumber !== (profile.registrationNumber ?? '') ||
     avatar !== profile.avatar ||
     shopImages.length !== (profile.shopImages?.length ?? 0) ||
     JSON.stringify(specialties) !== JSON.stringify(profile.specialties);
@@ -125,7 +125,7 @@ export default function S03EditProfileScreen() {
     // Sri Lanka phone format check: 07XXXXXXXX or +947XXXXXXXX or 9-11 digits
     const phoneRegex = /^(?:0|\+?94)?[1-9][0-9]{7,9}$/;
     if (!phoneRegex.test(cleaned)) {
-      setPhoneError('Enter a valid phone number (e.g. 071 234 5678).');
+      setPhoneError('Enter a valid phone number (e.g. 07X XXX XXXX).');
       return false;
     }
     setPhoneError('');
@@ -188,14 +188,14 @@ export default function S03EditProfileScreen() {
     updateProfile({
       name: name.trim(),
       contactNumber: contactNumber.trim(),
-      village: village.trim() || 'Negombo Fish Harbor',
+      village: village.trim(),
       title: title.trim(),
       bio: bio.trim(),
       boatName: boatName.trim(),
       registrationNumber: registrationNumber.trim(),
       specialties,
-      avatar: avatar ?? fisherman1,
-      shopImages: shopImages.length > 0 ? shopImages : [shop1],
+      avatar: avatar ?? profile.avatar,
+      shopImages,
     });
 
     Alert.alert(
@@ -309,7 +309,7 @@ export default function S03EditProfileScreen() {
             if (nameError) validateName(val);
           }}
           onBlur={() => validateName(name)}
-          placeholder="e.g. Sunil Perera"
+          placeholder="Your full name"
           placeholderTextColor={ui.mutedLight}
           style={[styles.input, nameError ? styles.inputError : null]}
         />
@@ -325,7 +325,7 @@ export default function S03EditProfileScreen() {
           }}
           onBlur={() => validatePhone(contactNumber)}
           keyboardType="phone-pad"
-          placeholder="e.g. 071 234 5678"
+          placeholder="e.g. 07X XXX XXXX"
           placeholderTextColor={ui.mutedLight}
           style={[styles.input, phoneError ? styles.inputError : null]}
         />
@@ -489,7 +489,7 @@ export default function S03EditProfileScreen() {
         <TextInput
           value={boatName}
           onChangeText={setBoatName}
-          placeholder="e.g. Sagara Rani II"
+          placeholder="Boat name"
           placeholderTextColor={ui.mutedLight}
           style={styles.input}
         />
@@ -498,7 +498,7 @@ export default function S03EditProfileScreen() {
         <TextInput
           value={registrationNumber}
           onChangeText={setRegistrationNumber}
-          placeholder="e.g. CFV-A-4198-NEG"
+          placeholder="Registration number"
           placeholderTextColor={ui.mutedLight}
           style={styles.input}
         />
@@ -593,7 +593,7 @@ export default function S03EditProfileScreen() {
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>Add Shop / Harbor Photo</Text>
             <Text style={styles.modalSub}>
-              Choose from sample harbor landing, stall and cold crate photos:
+              Choose from harbor landing, stall and cold crate photos:
             </Text>
 
             <ScrollView contentContainerStyle={styles.shopPresetsGrid}>

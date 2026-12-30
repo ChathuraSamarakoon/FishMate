@@ -1,3 +1,5 @@
+> Historical UI notes. For the current Laravel sign-in flow, see [Authentication](AUTH-OTP-IMPLEMENTATION.md). Use registered accounts and API records for testing.
+
 # FishMate — Customer Shopping, Checkout, Orders & Delivery UI (C10–C17)
 
 ## What was added
@@ -32,7 +34,7 @@ npm ci
 npx expo start --clear
 ```
 
-Customer demo account: **0771234567** / **FishMate123**.
+Register a customer account and sign in with your own credentials.
 
 ### COD path
 

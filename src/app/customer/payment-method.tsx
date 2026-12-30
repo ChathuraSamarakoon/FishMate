@@ -3,28 +3,28 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { CustomerShell } from '@/components/customer/CustomerShell';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
-import { CostSummary, DemoNotice, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
+import { CostSummary, ShopNotice, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
 import { customerUi as c } from '@/components/customer/theme';
-import { calculateCartTotals, type PaymentMethod } from '@/utils/orderUtils';
+import type { PaymentMethod } from '@/utils/orderUtils';
 
 export default function PaymentMethodScreen(){
-  const {cart,checkoutDraft,placeDemoOrder}=useMarketplace();
+  const {cart,cartTotals:totals,checkoutDraft,placeOrder}=useMarketplace();
   const [method,setMethod]=useState<PaymentMethod>('cod');
   const [error,setError]=useState('');
-  const totals=calculateCartTotals(cart);
-  const submit=()=>{
+  const [submitting,setSubmitting]=useState(false);
+  const submit=async ()=>{
+    if(submitting)return;
     setError('');
-    const result=placeDemoOrder(method);
+    setSubmitting(true);
+    const result=await placeOrder(method);
+    setSubmitting(false);
     if(!result.ok)return setError(result.error);
     if(method==='cod') router.replace({pathname:'/customer/payment-result',params:{id:result.id??''}});
-    else router.replace({pathname:'/customer/payment-gateway',params:{id:result.id??''}});
   };
-  if(!cart.length||!checkoutDraft)return <CustomerShell back title="Payment method" hideNavPadding><DemoNotice>Your checkout session is incomplete. Restart from your cart.</DemoNotice><ShopPrimaryButton label="Back to cart" onPress={()=>router.replace('/customer/cart')}/></CustomerShell>;
+  if(!cart.length||!checkoutDraft)return <CustomerShell back title="Payment method" hideNavPadding><ShopNotice>Your checkout session is incomplete. Restart from your cart.</ShopNotice><ShopPrimaryButton label="Back to cart" onPress={()=>router.replace('/customer/cart')}/></CustomerShell>;
   return <CustomerShell back title="Payment method" subtitle="C12 · Choose how to pay" hideNavPadding>
-    <DemoNotice>Payment selection is simulated; no money will be charged.</DemoNotice>
-    <ShopHeading title="Choose a payment option" caption="Pay later with cash or try a simulated online payment"/>
-    {([{id:'cod',icon:'💵',name:'Cash on delivery',desc:'Pay the fisherman when your demo delivery arrives.'},
-      {id:'online',icon:'▣',name:'Online payment (demo)',desc:'Simulate success/failure without entering any card details.'},
+    <ShopHeading title="Payment" caption="Cash on delivery is available"/>
+    {([{id:'cod',icon:'💵',name:'Cash on delivery',desc:'Pay the fisherman when your delivery arrives.'},
     ] as const).map(item=><Pressable key={item.id} accessibilityRole="radio" accessibilityState={{checked:method===item.id}} style={[s.choice,method===item.id&&s.selected]} onPress={()=>setMethod(item.id)}>
       <View style={s.methodIcon}><Text style={s.icon}>{item.icon}</Text></View>
       <View style={{flex:1}}><Text style={s.methodTitle}>{item.name}</Text><Text style={s.desc}>{item.desc}</Text></View>
@@ -33,7 +33,7 @@ export default function PaymentMethodScreen(){
     <View style={s.address}><Text style={s.overline}>DELIVERY TO</Text><Text style={s.addressText}>{checkoutDraft.fullName} · {checkoutDraft.phone}</Text><Text style={s.addressSub}>{checkoutDraft.address}, {checkoutDraft.city}</Text></View>
     <CostSummary {...totals}/>
     {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
-    <ShopPrimaryButton label={method==='cod'?'Place demo COD order':'Continue to demo payment'} onPress={submit}/>
+    <ShopPrimaryButton label="Place order" onPress={submit}/>
   </CustomerShell>;
 }
 const s=StyleSheet.create({

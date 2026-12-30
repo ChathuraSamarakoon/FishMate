@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { CustomerShell } from '@/components/customer/CustomerShell';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
-import { DemoNotice, OrderMiniCard, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
+import { OrderMiniCard, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
 import { customerUi as c } from '@/components/customer/theme';
 
 type Filter='all'|'active'|'delivered'|'payment';
@@ -17,8 +17,7 @@ export default function MyOrders(){
     return true;
   }),[orders,filter]);
   const filters: {key:Filter;label:string}[]=[{key:'all',label:'All'},{key:'active',label:'Active'},{key:'delivered',label:'Delivered'},{key:'payment',label:'Payment issue'}];
-  return <CustomerShell back title="My orders" subtitle="C15 · All your demo seafood purchases" hideNavPadding rightIcon="bag" rightLabel="Cart" onRightPress={()=>router.push('/customer/cart')}>
-    <DemoNotice>Orders shown below are simulated. Sample history is marked and new orders are session-only.</DemoNotice>
+  return <CustomerShell back title="My orders" subtitle="C15 · All your seafood purchases" hideNavPadding rightIcon="bag" rightLabel="Cart" onRightPress={()=>router.push('/customer/cart')}>
     <View style={s.summary}><View style={s.stat}><Text style={s.count}>{orders.length}</Text><Text style={s.label}>Total orders</Text></View><View style={s.line}/><View style={s.stat}><Text style={s.count}>{orders.filter(o=>o.status==='delivered').length}</Text><Text style={s.label}>Delivered</Text></View><View style={s.line}/><View style={s.stat}><Text style={s.count}>{orders.filter(o=>o.status==='awaiting_payment').length}</Text><Text style={s.label}>Payment issue</Text></View></View>
     <ShopHeading title="Order history" caption="Tap any order to view its items and status"/>
     <View style={s.filters}>{filters.map(item=><Pressable key={item.key} onPress={()=>setFilter(item.key)} accessibilityRole="button" accessibilityState={{selected:filter===item.key}} style={[s.chip,filter===item.key&&s.activeChip]}><Text style={[s.chipLabel,filter===item.key&&s.activeLabel]}>{item.label}</Text></Pressable>)}</View>

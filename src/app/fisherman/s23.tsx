@@ -330,7 +330,7 @@ export default function S23OrderDetailsScreen() {
               {order.customerName}
             </Text>
             <Text style={styles.customerPhoneText}>
-              {order.customerPhone || '077 344 1902'}
+              {order.customerPhone || ''}
             </Text>
           </View>
 

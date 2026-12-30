@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { router } from 'expo-router';
 import { CustomerShell } from '@/components/customer/CustomerShell';
-import { CustomerAvatar, ProfileNotice, ProfileSectionHeading } from '@/components/customer/ProfileUI';
+import { CustomerAvatar, ProfileSectionHeading } from '@/components/customer/ProfileUI';
 import { useCustomerProfile } from '@/components/customer/CustomerProfileContext';
 import { customerUi as c } from '@/components/customer/theme';
-import { AVATAR_THEMES, type AvatarTheme, type ProfileFieldErrors } from '@/utils/customerProfileUtils';
-import type { CustomerProfileDraft } from '@/utils/customerProfileUtils';
+import { AVATAR_THEMES, type CustomerProfileDraft, type ProfileFieldErrors } from '@/utils/customerProfileUtils';
 
 function EditInput({ label, hint, error, multiline, ...props }: TextInputProps & { label: string; hint?: string; error?: string }) {
   return (
@@ -43,9 +42,9 @@ export default function EditCustomerProfile() {
     if (field !== 'avatarTheme') setErrors(previous => ({ ...previous, [field]: undefined }));
     setGeneralError('');
   };
-  const save = () => {
+  const save = async () => {
     setGeneralError('');
-    const result = saveProfile(form);
+    const result = await saveProfile(form);
     if (!result.ok) {
       setErrors(result.errors);
       setGeneralError(result.message ?? (Object.keys(result.errors).length > 0 ? 'Please check the highlighted fields.' : 'Unable to save changes.'));
@@ -149,11 +148,9 @@ export default function EditCustomerProfile() {
           textAlignVertical="top"
           error={errors.address}
         />
-        <Text style={styles.addressHint}>Address is not shared with a seller in this frontend prototype.</Text>
       </View>
 
       {!!generalError ? <View style={styles.errorPanel}><Text style={styles.errorPanelText}>{generalError}</Text></View> : null}
-      <ProfileNotice>Changes are stored locally in demo memory only. Changing your mobile number here does not send a verification code.</ProfileNotice>
       <Pressable onPress={save} accessibilityRole="button" style={styles.save}><Text style={styles.saveText}>Save changes  ✓</Text></Pressable>
       <Pressable onPress={cancel} accessibilityRole="button" style={styles.cancel}><Text style={styles.cancelText}>Cancel changes</Text></Pressable>
     </CustomerShell>

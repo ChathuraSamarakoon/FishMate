@@ -53,10 +53,10 @@ export default function S18AddExpenseScreen() {
     existingExpense?.title || CATEGORIES[0].defaultTitle,
   );
   const [amountText, setAmountText] = useState(
-    existingExpense ? String(existingExpense.amount) : '5000',
+    existingExpense ? String(existingExpense.amount) : '',
   );
   const [receiptNote, setReceiptNote] = useState(
-    existingExpense?.receiptNote || 'Harbor Gate 01 Slip #3910',
+    existingExpense?.receiptNote || '',
   );
 
   // 03. VALIDATION ERROR STATE

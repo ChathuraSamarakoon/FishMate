@@ -22,7 +22,7 @@ import {
   money,
 } from '@/components/fisherman/atoms';
 import { fishermanUi as ui } from '@/components/fisherman/theme';
-import { getSession } from '@/services/demoAuth';
+import { getSession } from '@/services/authService';
 import { useFisherman } from '@/components/fisherman/FishermanContext';
 
 export default function FishermanDashboardScreen() {
@@ -35,8 +35,6 @@ export default function FishermanDashboardScreen() {
     activities,
     updateOrderStatus,
     replyInquiry,
-    isSimulatingEmpty,
-    toggleSimulateEmpty,
   } = useFisherman();
   const [statusAtSea, setStatusAtSea] = useState(false);
 
@@ -47,7 +45,6 @@ export default function FishermanDashboardScreen() {
       : profile.name;
   const sellerFirstName = sellerName.split(' ')[0];
 
-  // Quick order status update for demo interactivity
   const handleUpdateOrderStatus = (orderId: string) => {
     updateOrderStatus(orderId);
   };
@@ -62,7 +59,7 @@ export default function FishermanDashboardScreen() {
           onPress: () => {
             replyInquiry(
               inquiryId,
-              'Yes, landed this morning from Sagara Rani II. Fresh on ice!',
+              'Yes, landed this morning from . Fresh on ice!',
             );
             Alert.alert('Replied', `Response sent to ${customerName}!`);
           },
@@ -103,7 +100,7 @@ export default function FishermanDashboardScreen() {
             <View style={styles.greetingRow}>
               <Text style={styles.greetingEyebrow}>WELCOME BACK</Text>
               <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>VERIFIED SELLER</Text>
+                <Text style={styles.verifiedText}>FISHERMAN</Text>
               </View>
             </View>
             <Text numberOfLines={1} style={styles.sellerName}>
@@ -398,40 +395,6 @@ export default function FishermanDashboardScreen() {
         ))
       )}
 
-      {/* DEMO STATE & VALIDATION TOGGLE */}
-      <View style={styles.demoBar}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.demoBarLabel}>BEHAVIOR & VALIDATION (03)</Text>
-          <Text style={styles.demoBarSub}>
-            {isSimulatingEmpty
-              ? 'Displaying Empty States & 0 counters'
-              : 'Live Mock Data Connected & Updating Cards'}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={toggleSimulateEmpty}
-          style={[styles.demoToggleBtn, isSimulatingEmpty && styles.demoToggleBtnActive]}
-        >
-          <Text style={[styles.demoToggleText, isSimulatingEmpty && styles.demoToggleTextActive]}>
-            {isSimulatingEmpty ? 'Restore Mock Data' : 'Simulate Empty State'}
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* HARBOR ADVISORY / FOOTER */}
-      <View style={styles.advisoryCard}>
-        <View style={styles.advisoryIcon}>
-          <FishermanIcon name="sparkles" size={17} color={ui.tealDark} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.advisoryTitle}>Negombo Harbor Weather Notice</Text>
-          <Text style={styles.advisoryText}>
-            Calm seas predicted for western shelf waters until 08:00 AM tomorrow. Good conditions
-            for yellowfin tuna long-lining and prawn nets.
-          </Text>
-        </View>
-      </View>
     </FishermanShell>
   );
 }
@@ -662,48 +625,5 @@ const styles = StyleSheet.create({
     color: ui.muted,
     lineHeight: 17,
     marginTop: 3,
-  },
-  demoBar: {
-    backgroundColor: '#FAF5EE',
-    borderWidth: 1,
-    borderColor: '#EFE1CB',
-    borderRadius: 18,
-    padding: 14,
-    marginTop: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  demoBarLabel: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: ui.warning,
-    letterSpacing: 1.2,
-  },
-  demoBarSub: {
-    fontSize: 11,
-    color: ui.navy,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  demoToggleBtn: {
-    backgroundColor: ui.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: ui.border,
-  },
-  demoToggleBtnActive: {
-    backgroundColor: ui.teal,
-    borderColor: ui.teal,
-  },
-  demoToggleText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: ui.navy,
-  },
-  demoToggleTextActive: {
-    color: '#FFFFFF',
   },
 });

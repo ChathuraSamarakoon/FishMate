@@ -15,7 +15,6 @@ export default function FishermanLayout() {
     'profile',
     's22',
     's23',
-    's24',
     's25',
     's26',
     's27',

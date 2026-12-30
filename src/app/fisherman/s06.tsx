@@ -3,6 +3,7 @@ import {
   Alert,
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,15 +23,13 @@ const redSnapper = require('../../../assets/customer/red_snapper.jpg');
 const prawns = require('../../../assets/customer/prawns.jpg');
 const mackerel = require('../../../assets/customer/mackerel.jpg');
 const blueCrab = require('../../../assets/customer/blue_crab.jpg');
-const shop1 = require('../../../assets/customer/shop_1.jpg');
-const shop2 = require('../../../assets/customer/shop_2.jpg');
 
 const SPECIES_PRESETS = [
-  { id: 'tuna', name: 'Yellowfin Tuna (කෙළවල්ලා)', price: 4200, category: 'Premium Pelagic', img: tuna },
-  { id: 'snapper', name: 'Red Snapper (තම්බලයා)', price: 3150, category: 'Coastal Catch', img: redSnapper },
-  { id: 'prawns', name: 'Jumbo Prawns (ඉස්සෝ)', price: 3650, category: 'Shellfish', img: prawns },
-  { id: 'mackerel', name: 'King Mackerel (තෝරා)', price: 2600, category: 'Daily Catch', img: mackerel },
-  { id: 'crab', name: 'Blue Crab (කකුළුවෝ)', price: 2950, category: 'Shellfish', img: blueCrab },
+  { id: 'tuna', name: 'Yellowfin Tuna (කෙළවල්ලා)', category: 'Premium Pelagic', img: tuna },
+  { id: 'snapper', name: 'Red Snapper (තම්බලයා)', category: 'Coastal Catch', img: redSnapper },
+  { id: 'prawns', name: 'Jumbo Prawns (ඉස්සෝ)', category: 'Shellfish', img: prawns },
+  { id: 'mackerel', name: 'King Mackerel (තෝරා)', category: 'Daily Catch', img: mackerel },
+  { id: 'crab', name: 'Blue Crab (කකුළුවෝ)', category: 'Shellfish', img: blueCrab },
 ];
 
 const PHOTO_PRESETS = [
@@ -61,16 +60,20 @@ export default function S06AddFishScreen() {
   const [selectedSpecies, setSelectedSpecies] = useState(SPECIES_PRESETS[0]);
   const [customName, setCustomName] = useState(SPECIES_PRESETS[0].name);
   const [category, setCategory] = useState(SPECIES_PRESETS[0].category);
-  const [weightKg, setWeightKg] = useState('10');
-  const [pricePerKg, setPricePerKg] = useState(SPECIES_PRESETS[0].price.toString());
+  const [weightKg, setWeightKg] = useState('');
+  const [pricePerKg, setPricePerKg] = useState('');
   const [selectedImage, setSelectedImage] = useState<any>(SPECIES_PRESETS[0].img);
   const [stockStatus, setStockStatus] = useState<'Ready stock' | 'Limited stock' | 'Unavailable'>('Ready stock');
-  const [freshness, setFreshness] = useState('Landed 1 hr ago at Negombo');
+  const [freshness, setFreshness] = useState('');
   const [selectedPrep, setSelectedPrep] = useState<string[]>([
     PREPARATION_OPTIONS[0],
     PREPARATION_OPTIONS[1],
   ]);
-  const [notes, setNotes] = useState('Chilled on clean crushed ice, direct from Sagara Rani II boat landing.');
+  const [notes, setNotes] = useState('');
+  const [locationOverride, setLocationOverride] = useState<string>();
+  const location = locationOverride ?? profile.village;
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState('');
 
   // Validation errors
   const [nameError, setNameError] = useState('');
@@ -91,7 +94,7 @@ export default function S06AddFishScreen() {
     setSelectedSpecies(item);
     setCustomName(item.name);
     setCategory(item.category);
-    setPricePerKg(item.price.toString());
+    setPricePerKg('');
     setSelectedImage(item.img);
     setNameError('');
     setPriceError('');
@@ -143,40 +146,65 @@ export default function S06AddFishScreen() {
   };
 
   // 02. PUBLISH LISTING -> S05
-  const handlePublish = () => {
-    if (!validateForm()) {
-      Alert.alert('Validation Error', 'Please correct the highlighted fields before publishing.');
+  const handlePublish = async () => {
+    if (publishing) return;
+    const village = location.trim();
+    const valid = validateForm();
+    if (!village || !valid) {
+      const message = !village
+        ? 'Enter a selling location for this catch.'
+        : 'Check the fish name, available quantity and price per kg.';
+      setPublishError(message);
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert('Unable to publish', message);
       return;
     }
 
     // Determine resolved stock label
     const resolvedStock = isZeroQty ? 'Unavailable' : stockStatus;
 
-    addListing({
-      id: `listing-${Date.now()}`,
-      name: customName.trim(),
-      category,
-      shortDescription: `${selectedPrep.join(', ')} · ${freshness}`,
-      description: notes.trim(),
-      price: priceNum,
-      unit: '/kg',
-      weightLabel: `${weightNum} kg available`,
-      availableKg: weightNum,
-      stockLabel: resolvedStock,
-      freshness: freshness.trim(),
-      rating: 5.0,
-      reviewCount: 1,
-      location: profile.village || 'Negombo Fish Harbor',
-      deliveryEta: '30–45 min',
-      distance: profile.stallAddress ? 'Harbor Pier' : 'Direct boat landing',
-      image: selectedImage ?? tuna,
-      sellerId: profile.id || 'fisher-01',
-      tags: ['New catch', 'Freshly landed', 'Harbor direct'],
-      galleryImages: [selectedImage ?? tuna, shop1, shop2],
-      listingDate: 'Today, Just now',
-      sellingLocation: `${profile.village} · ${profile.stallAddress ?? 'Stall #14, Pier Gate 02'}`,
-    });
+    setPublishError('');
+    setPublishing(true);
+    try {
+      await addListing({
+        id: `listing-${Date.now()}`,
+        name: customName.trim(),
+        category,
+        shortDescription: `${selectedPrep.join(', ')} · ${freshness}`,
+        description: notes.trim(),
+        price: priceNum,
+        unit: '/kg',
+        weightLabel: `${weightNum} kg available`,
+        availableKg: weightNum,
+        stockLabel: resolvedStock,
+        freshness: freshness.trim(),
+        rating: 0,
+        reviewCount: 0,
+        location: village,
+        deliveryEta: '',
+        distance: '',
+        image: selectedImage ?? tuna,
+        sellerId: profile.id,
+        tags: selectedPrep,
+        galleryImages: selectedImage ? [selectedImage] : [],
+        listingDate: new Date().toISOString().slice(0, 10),
+        sellingLocation: village === profile.village.trim()
+          ? [village, profile.stallAddress].filter(Boolean).join(' · ')
+          : village,
+      });
+    } catch (error) {
+      setPublishing(false);
+      const message = error instanceof Error ? error.message : 'Please try again.';
+      setPublishError(message);
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert('Unable to publish', message);
+      return;
+    }
 
+    if (Platform.OS === 'web') {
+      router.replace('/fisherman/listings');
+      return;
+    }
     Alert.alert(
       'Catch Published! (S06)',
       `${weightNum} KG of ${customName} published at ${money(priceNum)}/kg (Total batch worth: ${money(totalBatchWorth)}).\n\nYour listing is now live in My Fish Listings (S05) and marketplace customer views.`,
@@ -213,7 +241,7 @@ export default function S06AddFishScreen() {
       onBack={handleCancel}
       rightIcon="check"
       rightLabel="Publish"
-      onRightPress={handlePublish}
+      onRightPress={publishing ? undefined : handlePublish}
     >
       <View style={styles.badgeRow}>
         <View style={styles.screenTag}>
@@ -251,7 +279,6 @@ export default function S06AddFishScreen() {
                 >
                   {item.name}
                 </Text>
-                <Text style={styles.speciesPrice}>{money(item.price)}/kg</Text>
               </Pressable>
             );
           })}
@@ -480,6 +507,16 @@ export default function S06AddFishScreen() {
           })}
         </View>
 
+        <Text style={[styles.inputLabel, { marginTop: 12 }]}>Selling Location *</Text>
+        <TextInput
+          accessibilityLabel="Selling Location"
+          value={location}
+          onChangeText={setLocationOverride}
+          maxLength={120}
+          placeholder="Enter your village or harbor"
+          placeholderTextColor={ui.mutedLight}
+          style={styles.input}
+        />
         <Text style={[styles.inputLabel, { marginTop: 12 }]}>Seller Note / Harbor Pier Details</Text>
         <TextInput
           value={notes}
@@ -494,14 +531,16 @@ export default function S06AddFishScreen() {
 
       {/* 02. ACTION BUTTONS: PUBLISH LISTING & CANCEL -> S05 */}
       <View style={styles.actionsBar}>
+        {publishError ? <Text accessibilityRole="alert" style={styles.errorText}>{publishError}</Text> : null}
         <Pressable
+          disabled={publishing}
           accessibilityRole="button"
           accessibilityLabel="Publish Listing (S05)"
           onPress={handlePublish}
           style={styles.publishBtn}
         >
           <FishermanIcon name="check" size={17} color="#FFFFFF" />
-          <Text style={styles.publishBtnText}>Publish Listing (S05)</Text>
+          <Text style={styles.publishBtnText}>{publishing ? 'Publishing…' : 'Publish Listing (S05)'}</Text>
         </Pressable>
 
         <Pressable

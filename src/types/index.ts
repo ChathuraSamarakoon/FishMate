@@ -120,7 +120,7 @@ export type FishermanPaymentTransaction = {
   gatewayFee?: number;
   netPayout?: number;
   paymentChannel?: string;
-  cardLastFour?: string; // Demo simulated token only, e.g. "•••• 4242"
+  cardLastFour?: string;
   bankAccountRef?: string;
   notes?: string;
 };

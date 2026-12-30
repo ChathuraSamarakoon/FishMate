@@ -2,36 +2,33 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CustomerShell } from '@/components/customer/CustomerShell';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
-import { DemoNotice, ShopPrimaryButton } from '@/components/customer/ShopUI';
+import { ShopNotice, ShopPrimaryButton } from '@/components/customer/ShopUI';
 import { customerUi as c } from '@/components/customer/theme';
 import { ORDER_STAGES, orderStatusLabel } from '@/utils/orderUtils';
-import { getFishermanById } from '@/data/mockData';
 
 export default function DeliveryTracking(){
   const {id}=useLocalSearchParams<{id?:string}>();
-  const {orders,simulateNextDeliveryStatus}=useMarketplace();
+  const {orders,getFishermanById,refreshOrderTracking}=useMarketplace();
   const order=orders.find(item=>item.id===id);
-  if(!order)return <CustomerShell back title="Delivery tracking" hideNavPadding><DemoNotice>Order not found.</DemoNotice><ShopPrimaryButton label="My Orders" onPress={()=>router.replace('/customer/orders')}/></CustomerShell>;
+  if(!order)return <CustomerShell back title="Delivery tracking" hideNavPadding><ShopNotice>Order not found.</ShopNotice><ShopPrimaryButton label="My Orders" onPress={()=>router.replace('/customer/orders')}/></CustomerShell>;
   const current=ORDER_STAGES.indexOf(order.status as typeof ORDER_STAGES[number]);
   const seller=getFishermanById(order.sellerId);
   const canAdvance=current>=0 && current<ORDER_STAGES.length-1;
-  return <CustomerShell back title="Delivery tracking" subtitle="C17 · Demo status timeline" hideNavPadding>
-    <DemoNotice>Status-based simulation only. There is no live GPS, driver tracking, or actual delivery.</DemoNotice>
-    <View style={s.hero}><Text style={s.eyebrow}>ORDER IN TRANSIT / DEMO</Text><Text style={s.title}>{order.status==='delivered'?'Demo delivered':order.status==='awaiting_payment'?'Demo payment needed':orderStatusLabel[order.status]}</Text><Text style={s.subtitle}>{order.id} · {seller?.name??'FishMate seller'}</Text></View>
-    {current<0?<View style={s.warning}><Text style={s.warningTitle}>Delivery timeline not started</Text><Text style={s.warningBody}>Complete the simulated payment for this order before status-based delivery steps appear.</Text><ShopPrimaryButton label="Return to order details" onPress={()=>router.replace({pathname:'/customer/order/[id]',params:{id:order.id}})}/></View>:
+  return <CustomerShell back title="Delivery tracking" subtitle="C17 · status timeline" hideNavPadding>
+    <View style={s.hero}><Text style={s.eyebrow}>ORDER STATUS</Text><Text style={s.title}>{order.status==='delivered'?'delivered':order.status==='awaiting_payment'?'payment needed':orderStatusLabel[order.status]}</Text><Text style={s.subtitle}>{order.id} · {seller?.name??'FishMate seller'}</Text></View>
+    {current<0?<View style={s.warning}><Text style={s.warningTitle}>Delivery timeline not started</Text><Text style={s.warningBody}>Complete the payment for this order before status-based delivery steps appear.</Text><ShopPrimaryButton label="Return to order details" onPress={()=>router.replace({pathname:'/customer/order/[id]',params:{id:order.id}})}/></View>:
     <>
-      <View style={s.timeline}><Text style={s.sectionTitle}>Delivery progress</Text><Text style={s.sectionSub}>Each stage is illustrative and not updated by a real fisherman.</Text>
+      <View style={s.timeline}><Text style={s.sectionTitle}>Delivery progress</Text><Text style={s.sectionSub}>Refresh to check the latest order status.</Text>
         {ORDER_STAGES.map((step,index)=>{
           const done=index<current;const active=index===current;const future=index>current;
           return <View key={step} style={s.stepRow}><View style={s.markerWrap}><View style={[s.marker,done&&s.done,active&&s.active,future&&s.future]}><Text style={[s.markerText,future&&{color:c.muted}]}>{done?'✓':index+1}</Text></View>{index<ORDER_STAGES.length-1?<View style={[s.connector,done&&s.connectorDone]}/>:null}</View>
-            <View style={s.stepCopy}><Text style={[s.stepTitle,future&&{color:c.muted}]}>{orderStatusLabel[step]}</Text><Text style={s.stepBody}>{active?'Current demo status':done?'Completed in demo timeline':'Not started yet'}</Text></View>
+            <View style={s.stepCopy}><Text style={[s.stepTitle,future&&{color:c.muted}]}>{orderStatusLabel[step]}</Text><Text style={s.stepBody}>{active?'Current status':done?'Completed timeline':'Not started yet'}</Text></View>
             {active?<Text style={s.now}>NOW</Text>:null}
           </View>;
         })}
       </View>
       <View style={s.address}><Text style={s.addressHeading}>Delivery address</Text><Text style={s.addressText}>{order.customer.address}, {order.customer.city}</Text><Text style={s.addressText}>For: {order.customer.fullName}</Text></View>
-      {canAdvance?<ShopPrimaryButton label="Simulate next delivery stage" onPress={()=>simulateNextDeliveryStatus(order.id)}/>:<View style={s.completed}><Text style={s.completedText}>✓ Demo timeline complete</Text></View>}
-      <Text style={s.footer}>The simulation button is for UI testing only. In production, delivery stages must come from authorized seller or delivery updates.</Text>
+      {canAdvance?<ShopPrimaryButton label="Refresh live delivery status" onPress={()=>{void refreshOrderTracking(order.id);}}/>:<View style={s.completed}><Text style={s.completedText}>✓ Delivery complete</Text></View>}
     </>}
     <ShopPrimaryButton alternate label="View order details" onPress={()=>router.replace({pathname:'/customer/order/[id]',params:{id:order.id}})}/>
   </CustomerShell>;

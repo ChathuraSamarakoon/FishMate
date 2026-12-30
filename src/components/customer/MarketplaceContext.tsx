@@ -1,150 +1,409 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { fishListings } from '@/data/mockData';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ApiError, customerApi, marketplaceApi } from '@/services/api';
+import { getSession, getToken } from '@/services/authService';
 import {
-  advanceOrderStatus, calculateCartTotals, makeOrderItems, toHalfKg,
-  validateCart, validateCheckout, type CheckoutDraft, type PaymentMethod, type ShopOrder,
+  mapCustomerInquiry,
+  mapCustomerOrder,
+  mapFishTypeToCategory,
+  mapFishermanUser,
+  mapListing,
+} from '@/services/mappers';
+import type { CustomerCategory, FishListing, FishermanProfile } from '@/types';
+import {
+  toHalfKg,
+  validateCheckout,
+  type CartItem,
+  type CheckoutDraft,
+  type PaymentMethod,
+  type ShopOrder,
 } from '@/utils/orderUtils';
 
-export type DemoCartItem = { listingId: string; kg: number };
+export type MarketplaceCartItem = CartItem;
 export type InquiryStatus = 'pending' | 'responded' | 'closed';
-export type DemoInquiry = {
-  id: string; sellerId: string; listingId?: string; message: string; requestedKg?: number;
-  createdAt: string; status: InquiryStatus; demoReply?: string; isSample: boolean;
+export type CustomerInquiry = {
+  id: string;
+  sellerId: string;
+  listingId?: string;
+  message: string;
+  requestedKg?: number;
+  createdAt: string;
+  status: InquiryStatus;
+  sellerReply?: string;
 };
 export type NewInquiry = { sellerId: string; listingId?: string; message: string; requestedKg?: number };
 type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
+type CartTotals = { subtotal: number; deliveryFee: number; total: number };
+
 type MarketplaceState = {
-  cart: DemoCartItem[];
-  inquiries: DemoInquiry[];
+  fishListings: FishListing[];
+  fishermen: FishermanProfile[];
+  categories: CustomerCategory[];
+  featuredListings: FishListing[];
+  nearbyListings: FishListing[];
+  cart: MarketplaceCartItem[];
+  cartTotals: CartTotals;
+  inquiries: CustomerInquiry[];
   orders: ShopOrder[];
   checkoutDraft: CheckoutDraft | null;
+  loading: boolean;
+  error: string | null;
+  refreshMarketplace: () => Promise<void>;
+  getListingById: (id?: string) => FishListing | undefined;
+  getFishermanById: (id?: string) => FishermanProfile | undefined;
+  getListingsBySellerId: (sellerId?: string) => FishListing[];
   setCheckoutDraft: (data: CheckoutDraft) => void;
   remainingStock: (listingId: string) => number;
-  addToCart: (listingId: string, kg: number) => ActionResult;
-  updateCartQuantity: (listingId: string, kg: number) => ActionResult;
-  removeFromCart: (listingId: string) => void;
-  clearCart: () => void;
-  placeDemoOrder: (method: PaymentMethod) => ActionResult;
-  completeDemoPayment: (orderId: string, success: boolean) => ActionResult;
-  simulateNextDeliveryStatus: (orderId: string) => void;
-  createInquiry: (data: NewInquiry) => string;
-  changeInquiryStatus: (id: string, status: 'closed' | 'pending') => void;
+  addToCart: (listingId: string, kg: number) => Promise<ActionResult>;
+  updateCartQuantity: (listingId: string, kg: number) => Promise<ActionResult>;
+  removeFromCart: (listingId: string) => Promise<void>;
+  clearCart: () => Promise<void>;
+  placeOrder: (method: PaymentMethod) => Promise<ActionResult>;
+  refreshOrderTracking: (orderId: string) => Promise<void>;
+  createInquiry: (data: NewInquiry) => Promise<ActionResult>;
+  changeInquiryStatus: (id: string, status: 'closed' | 'pending') => Promise<void>;
 };
-const sampleInquiries: DemoInquiry[] = [
-  { id:'sample-tuna', sellerId:'fisher-01', listingId:'listing-01', message:'Hello, do you have 2 kg of fresh yellowfin tuna available? Can I collect it this afternoon?', requestedKg:2, createdAt:'2026-11-12T10:25:00+05:30', status:'responded', demoReply:'Hello! This is a sample reply for preview purposes. Tuna is available in this demo. Please confirm your preferred pickup time.', isSample:true },
-  { id:'sample-prawns', sellerId:'fisher-02', listingId:'listing-03', message:'Hi! I am interested in 1 kg of jumbo prawns. Is local delivery available?', requestedKg:1, createdAt:'2026-11-13T13:10:00+05:30', status:'pending', isSample:true },
-  { id:'sample-snapper', sellerId:'fisher-01', listingId:'listing-02', message:'Could you prepare a cleaned red snapper for a family meal?', createdAt:'2026-11-10T15:40:00+05:30', status:'closed', isSample:true },
+
+const defaultCategories: CustomerCategory[] = [
+  { id: 'all', label: 'All', icon: '🐟' },
+  { id: 'fish', label: 'Ocean Fish', icon: '🐠' },
+  { id: 'shellfish', label: 'Shellfish', icon: '🦐' },
+  { id: 'premium', label: 'Premium', icon: '⭐' },
 ];
-const sampleCustomer: CheckoutDraft = {
-  fullName:'Sample Customer', phone:'0770000000', city:'Negombo', address:'Sample Harbor Road, Negombo', notes:'Sample order for interface testing',
-};
-const sampleOrders: ShopOrder[] = [
-  { id:'FM-DEMO-1001', sellerId:'fisher-01', items:[{listingId:'listing-01',name:'Yellowfin Tuna',sellerId:'fisher-01',kg:1,unitPrice:4200,lineTotal:4200}], createdAt:'2026-11-08T11:20:00+05:30', customer:sampleCustomer, subtotal:4200, deliveryFee:350, total:4550, paymentMethod:'cod', paymentStatus:'cod_completed', status:'delivered', isSample:true },
-  { id:'FM-DEMO-1002', sellerId:'fisher-02', items:[{listingId:'listing-03',name:'Jumbo Prawns',sellerId:'fisher-02',kg:0.5,unitPrice:3650,lineTotal:1825}], createdAt:'2026-11-12T09:35:00+05:30', customer:sampleCustomer, subtotal:1825, deliveryFee:350, total:2175, paymentMethod:'online', paymentStatus:'paid', status:'out_for_delivery', isSample:true },
-];
-let inquiryCounter = 0;
-let orderCounter = 0;
+
 const Context = createContext<MarketplaceState | null>(null);
 
-/** In-memory frontend simulation only; no payment, real orders, SMS, rider, or network calls. */
+function parseCartResponse(raw: any): { items: MarketplaceCartItem[]; totals: CartTotals } {
+  const items: MarketplaceCartItem[] = Array.isArray(raw?.items)
+    ? raw.items.map((entry: any) => ({
+        id: String(entry?.id ?? ''),
+        listingId: String(entry?.fish_listing_id ?? entry?.listing?.id ?? ''),
+        kg: Number(entry?.quantity_kg ?? 0.5),
+        unitPrice: Number(entry?.unit_price ?? entry?.listing?.price ?? 0),
+        lineTotal: Number(entry?.line_total ?? 0),
+      }))
+    : [];
+
+  return {
+    items,
+    totals: {
+      subtotal: Number(raw?.subtotal ?? 0),
+      deliveryFee: Number(raw?.delivery_fee ?? 0),
+      total: Number(raw?.total ?? 0),
+    },
+  };
+}
+
 export function MarketplaceProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<DemoCartItem[]>([]);
-  const [inquiries, setInquiries] = useState<DemoInquiry[]>(sampleInquiries);
-  const [orders, setOrders] = useState<ShopOrder[]>(sampleOrders);
+  const [fishListings, setFishListings] = useState<FishListing[]>([]);
+  const [fishermen, setFishermen] = useState<FishermanProfile[]>([]);
+  const [categories, setCategories] = useState<CustomerCategory[]>(defaultCategories);
+  const [cart, setCart] = useState<MarketplaceCartItem[]>([]);
+  const [cartTotals, setCartTotals] = useState<CartTotals>({ subtotal: 0, deliveryFee: 0, total: 0 });
+  const [inquiries, setInquiries] = useState<CustomerInquiry[]>([]);
+  const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [checkoutDraft, setCheckoutDraft] = useState<CheckoutDraft | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const remainingStock = useCallback((listingId: string) => {
-    const listing = fishListings.find(item => item.id === listingId);
-    if (!listing) return 0;
-    // Sample history is illustrative and must not reduce available stock.
-    const reserved = orders.filter(order => !order.isSample && order.status !== 'cancelled').flatMap(order => order.items)
-      .filter(item => item.listingId === listingId).reduce((total, item) => total + item.kg, 0);
-    return toHalfKg(Math.max(0, listing.availableKg - reserved));
-  }, [orders]);
+  const refreshMarketplace = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [typesRes, listingsRes, fishermenRes] = await Promise.all([
+        marketplaceApi.getFishTypes(),
+        marketplaceApi.getListings(),
+        marketplaceApi.getFishermen(),
+      ]);
 
-  const addToCart = useCallback((listingId: string, kg: number): ActionResult => {
-    const listing = fishListings.find(item => item.id === listingId);
-    if (!listing) return { ok:false, error:'Fish listing not found.' };
-    if (!Number.isFinite(kg) || kg < 0.5 || toHalfKg(kg) !== kg) return { ok:false, error:'Choose at least 0.5 kg in 0.5 kg steps.' };
-    const otherSeller = cart.some(entry => fishListings.find(item => item.id === entry.listingId)?.sellerId !== listing.sellerId);
-    if (otherSeller) return { ok:false, error:'This demo uses single-fisherman checkout. Finish or clear your current cart before adding items from another seller.' };
-    const existing = cart.find(entry => entry.listingId === listingId)?.kg ?? 0;
-    if (existing + kg > remainingStock(listingId)) return { ok:false, error:`Only ${remainingStock(listingId)} kg is available for this listing.` };
-    setCart(previous => previous.some(entry => entry.listingId === listingId)
-      ? previous.map(entry => entry.listingId === listingId ? { ...entry, kg:toHalfKg(entry.kg + kg) } : entry)
-      : [...previous, { listingId, kg }]);
-    return { ok:true };
-  }, [cart, remainingStock]);
-  const updateCartQuantity = useCallback((listingId: string, kg: number): ActionResult => {
-    if (!cart.some(entry => entry.listingId === listingId)) return { ok:false, error:'This item is not in your cart.' };
-    if (!Number.isFinite(kg) || kg < 0.5 || toHalfKg(kg) !== kg) return { ok:false, error:'Minimum order is 0.5 kg in 0.5 kg steps.' };
-    if (kg > remainingStock(listingId)) return { ok:false, error:`Only ${remainingStock(listingId)} kg remains available.` };
-    setCart(previous => previous.map(entry => entry.listingId === listingId ? { ...entry, kg } : entry));
-    return { ok:true };
-  }, [cart, remainingStock]);
-  const removeFromCart = useCallback((listingId: string) => setCart(previous => previous.filter(item => item.listingId !== listingId)), []);
-  const clearCart = useCallback(() => setCart([]), []);
+      const mappedListings = Array.isArray(listingsRes) ? listingsRes.map(mapListing) : [];
+      const mappedFishermen = Array.isArray(fishermenRes) ? fishermenRes.map(mapFishermanUser) : [];
+      const mappedTypes = Array.isArray(typesRes) && typesRes.length > 0
+        ? [{ id: 'all', label: 'All', icon: '🐟' }, ...typesRes.map(mapFishTypeToCategory)]
+        : defaultCategories;
 
-  const placeDemoOrder = useCallback((method: PaymentMethod): ActionResult => {
-    const cartError = validateCart(cart, orders.filter(order => !order.isSample));
-    if (cartError) return { ok:false, error:cartError };
-    if (!checkoutDraft) return { ok:false, error:'Enter delivery details before continuing.' };
-    const checkoutError = validateCheckout(checkoutDraft);
-    if (checkoutError) return { ok:false, error:checkoutError };
-    const items = makeOrderItems(cart);
-    if (!items.length) return { ok:false, error:'No items to check out.' };
-    const totals = calculateCartTotals(cart);
-    orderCounter += 1;
-    const id = `FM-${String(Date.now()).slice(-8)}-${orderCounter}`;
-    const created: ShopOrder = {
-      id, sellerId:items[0].sellerId, items, createdAt:new Date().toISOString(), customer:{ ...checkoutDraft },
-      ...totals, paymentMethod:method, paymentStatus:method === 'cod' ? 'cod_due' : 'pending',
-      status:method === 'cod' ? 'placed' : 'awaiting_payment', isSample:false,
-    };
-    setOrders(previous => [created, ...previous]);
-    setCart([]);
-    setCheckoutDraft(null);
-    return { ok:true, id };
-  }, [cart, checkoutDraft, orders]);
+      setFishListings(mappedListings);
+      setFishermen(mappedFishermen);
+      setCategories(mappedTypes);
 
-  const completeDemoPayment = useCallback((orderId: string, success: boolean): ActionResult => {
-    const order = orders.find(item => item.id === orderId);
-    if (!order) return { ok:false, error:'Order not found.' };
-    if (order.paymentMethod !== 'online') return { ok:false, error:'This order uses Cash on Delivery.' };
-    if (order.paymentStatus === 'paid') return { ok:true, id:orderId };
-    if (order.status !== 'awaiting_payment') return { ok:false, error:'Payment can no longer be simulated for this order.' };
-    setOrders(previous => previous.map(item => item.id === orderId ? {
-      ...item, paymentStatus:success ? 'paid':'failed', status:success ? 'placed' : 'awaiting_payment',
-    } : item));
-    return { ok:true, id:orderId };
-  }, [orders]);
-
-  const simulateNextDeliveryStatus = useCallback((orderId: string) => {
-    setOrders(previous => previous.map(item => {
-      if (item.id !== orderId || item.status === 'cancelled' || item.status === 'awaiting_payment') return item;
-      const next = advanceOrderStatus(item.status);
-      return { ...item, status:next, paymentStatus:next === 'delivered' && item.paymentMethod === 'cod' ? 'cod_completed' : item.paymentStatus }; // Demo-only COD completion; no real cash collected.
-    }));
+      const session = getSession();
+      if (getToken() && session?.role === 'customer') {
+        const [cartRes, ordersRes, inquiriesRes] = await Promise.all([
+          customerApi.getCart().catch(() => null),
+          customerApi.getOrders().catch(() => []),
+          customerApi.getInquiries().catch(() => []),
+        ]);
+        if (cartRes) {
+          const parsed = parseCartResponse(cartRes);
+          setCart(parsed.items);
+          setCartTotals(parsed.totals);
+        }
+        setOrders(Array.isArray(ordersRes) ? ordersRes.map(mapCustomerOrder) : []);
+        setInquiries(Array.isArray(inquiriesRes) ? inquiriesRes.map(mapCustomerInquiry) : []);
+      } else {
+        setCart([]);
+        setCartTotals({ subtotal: 0, deliveryFee: 0, total: 0 });
+        setOrders([]);
+        setInquiries([]);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to load marketplace data.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const createInquiry = useCallback((data: NewInquiry) => {
-    inquiryCounter += 1;
-    const id = `local-${Date.now()}-${inquiryCounter}`;
-    const entry: DemoInquiry = { id, sellerId:data.sellerId, ...(data.listingId ? {listingId:data.listingId} : {}), message:data.message.trim(), ...(data.requestedKg ? {requestedKg:data.requestedKg} : {}), createdAt:new Date().toISOString(), status:'pending', isSample:false };
-    setInquiries(previous => [entry,...previous]);
-    return id;
-  }, []);
-  const changeInquiryStatus = useCallback((id: string, status:'closed' | 'pending') => setInquiries(previous => previous.map(entry => entry.id === id ? {...entry,status} : entry)), []);
+  useEffect(() => {
+    void refreshMarketplace();
+  }, [refreshMarketplace]);
 
-  const state = useMemo(() => ({
-    cart, inquiries, orders, checkoutDraft, setCheckoutDraft, remainingStock, addToCart, updateCartQuantity,
-    removeFromCart, clearCart, placeDemoOrder, completeDemoPayment, simulateNextDeliveryStatus,
-    createInquiry, changeInquiryStatus,
-  }), [cart, inquiries, orders, checkoutDraft, remainingStock, addToCart, updateCartQuantity, removeFromCart,
-    clearCart, placeDemoOrder, completeDemoPayment, simulateNextDeliveryStatus, createInquiry, changeInquiryStatus]);
+  const getListingById = useCallback(
+    (id?: string) => (id ? fishListings.find((item) => item.id === String(id)) : undefined),
+    [fishListings],
+  );
+
+  const getFishermanById = useCallback(
+    (id?: string) => (id ? fishermen.find((item) => item.id === String(id)) : undefined),
+    [fishermen],
+  );
+
+  const getListingsBySellerId = useCallback(
+    (sellerId?: string) =>
+      sellerId ? fishListings.filter((item) => item.sellerId === String(sellerId)) : [],
+    [fishListings],
+  );
+
+  const remainingStock = useCallback(
+    (listingId: string) => {
+      const listing = fishListings.find((item) => item.id === String(listingId));
+      return listing ? toHalfKg(Math.max(0, listing.availableKg)) : 0;
+    },
+    [fishListings],
+  );
+
+  const addToCart = useCallback(
+    async (listingId: string, kg: number): Promise<ActionResult> => {
+      if (!getToken() || getSession()?.role !== 'customer') {
+        return { ok: false, error: 'Please log in with a customer account to add items to cart.' };
+      }
+      if (!Number.isFinite(kg) || kg < 0.5 || toHalfKg(kg) !== kg) {
+        return { ok: false, error: 'Choose at least 0.5 kg in 0.5 kg steps.' };
+      }
+      try {
+        const res = await customerApi.addCartItem(listingId, kg);
+        const parsed = parseCartResponse(res);
+        setCart(parsed.items);
+        setCartTotals(parsed.totals);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof ApiError ? err.message : 'Could not add to cart.' };
+      }
+    },
+    [],
+  );
+
+  const updateCartQuantity = useCallback(
+    async (listingId: string, kg: number): Promise<ActionResult> => {
+      const existing = cart.find((entry) => entry.listingId === String(listingId));
+      if (!existing?.id) return { ok: false, error: 'This item is not in your cart.' };
+      if (!Number.isFinite(kg) || kg < 0.5 || toHalfKg(kg) !== kg) {
+        return { ok: false, error: 'Minimum order is 0.5 kg in 0.5 kg steps.' };
+      }
+      try {
+        const res = await customerApi.updateCartItem(existing.id, kg);
+        const parsed = parseCartResponse(res);
+        setCart(parsed.items);
+        setCartTotals(parsed.totals);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof ApiError ? err.message : 'Could not update cart.' };
+      }
+    },
+    [cart],
+  );
+
+  const removeFromCart = useCallback(
+    async (listingId: string) => {
+      const existing = cart.find((entry) => entry.listingId === String(listingId));
+      if (!existing?.id) return;
+      try {
+        const res = await customerApi.removeCartItem(existing.id);
+        const parsed = parseCartResponse(res);
+        setCart(parsed.items);
+        setCartTotals(parsed.totals);
+      } catch {
+        // Ignore
+      }
+    },
+    [cart],
+  );
+
+  const clearCart = useCallback(async () => {
+    try {
+      await customerApi.clearCart();
+      setCart([]);
+      setCartTotals({ subtotal: 0, deliveryFee: 0, total: 0 });
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const placeOrder = useCallback(
+    async (method: PaymentMethod): Promise<ActionResult> => {
+      if (!checkoutDraft) return { ok: false, error: 'Enter delivery details before continuing.' };
+      const checkoutError = validateCheckout(checkoutDraft);
+      if (checkoutError) return { ok: false, error: checkoutError };
+
+      try {
+        const rawOrder = await customerApi.createOrder({
+          full_name: checkoutDraft.fullName,
+          phone: checkoutDraft.phone,
+          city: checkoutDraft.city,
+          address: checkoutDraft.address,
+          notes: checkoutDraft.notes || undefined,
+          payment_method: method,
+        });
+
+        let mappedOrder = mapCustomerOrder(rawOrder);
+
+        if (method === 'online') {
+          const payment = await customerApi.initiatePayment(mappedOrder.id, {
+            method: 'online',
+            payment_channel: 'IPG Online Gateway',
+          });
+          mappedOrder = {
+            ...mappedOrder,
+            latestPaymentId: String(payment?.id ?? ''),
+          };
+        }
+
+        setOrders((prev) => [mappedOrder, ...prev]);
+        setCart([]);
+        setCartTotals({ subtotal: 0, deliveryFee: 0, total: 0 });
+        setCheckoutDraft(null);
+        // Refresh listings to reflect updated stock
+        marketplaceApi
+          .getListings()
+          .then((list) => setFishListings(Array.isArray(list) ? list.map(mapListing) : []))
+          .catch(() => {});
+
+        return { ok: true, id: mappedOrder.id };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof ApiError ? err.message : 'Unable to place order.',
+        };
+      }
+    },
+    [checkoutDraft],
+  );
+
+  const refreshOrderTracking = useCallback(async (orderId: string) => {
+    try {
+      const raw = await customerApi.getOrder(orderId);
+      const mapped = mapCustomerOrder(raw);
+      setOrders((prev) => prev.map((item) => (item.id === mapped.id ? mapped : item)));
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const createInquiry = useCallback(async (data: NewInquiry): Promise<ActionResult> => {
+    if (!getToken() || getSession()?.role !== 'customer') {
+      return { ok: false, error: 'Please log in with a customer account to send an inquiry.' };
+    }
+    try {
+      const raw = await customerApi.createInquiry({
+        fisherman_id: data.sellerId,
+        fish_listing_id: data.listingId,
+        requested_quantity_kg: data.requestedKg,
+        message: data.message.trim(),
+      });
+      const mapped = mapCustomerInquiry(raw);
+      setInquiries((prev) => [mapped, ...prev]);
+      return { ok: true, id: mapped.id };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof ApiError ? err.message : 'Unable to send inquiry.',
+      };
+    }
+  }, []);
+
+  const changeInquiryStatus = useCallback(async (id: string, status: 'closed' | 'pending') => {
+    try {
+      const raw = await customerApi.updateInquiryStatus(id, status);
+      const mapped = mapCustomerInquiry(raw);
+      setInquiries((prev) => prev.map((entry) => (entry.id === String(id) ? mapped : entry)));
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const featuredListings = useMemo(() => fishListings.slice(0, 4), [fishListings]);
+  const nearbyListings = useMemo(() => [...fishListings].reverse().slice(0, 4), [fishListings]);
+
+  const state = useMemo(
+    () => ({
+      fishListings,
+      fishermen,
+      categories,
+      featuredListings,
+      nearbyListings,
+      cart,
+      cartTotals,
+      inquiries,
+      orders,
+      checkoutDraft,
+      loading,
+      error,
+      refreshMarketplace,
+      getListingById,
+      getFishermanById,
+      getListingsBySellerId,
+      setCheckoutDraft,
+      remainingStock,
+      addToCart,
+      updateCartQuantity,
+      removeFromCart,
+      clearCart,
+      placeOrder,
+      refreshOrderTracking,
+      createInquiry,
+      changeInquiryStatus,
+    }),
+    [
+      fishListings,
+      fishermen,
+      categories,
+      featuredListings,
+      nearbyListings,
+      cart,
+      cartTotals,
+      inquiries,
+      orders,
+      checkoutDraft,
+      loading,
+      error,
+      refreshMarketplace,
+      getListingById,
+      getFishermanById,
+      getListingsBySellerId,
+      remainingStock,
+      addToCart,
+      updateCartQuantity,
+      removeFromCart,
+      clearCart,
+      placeOrder,
+      refreshOrderTracking,
+      createInquiry,
+      changeInquiryStatus,
+    ],
+  );
+
   return <Context.Provider value={state}>{children}</Context.Provider>;
 }
+
 export function useMarketplace() {
   const value = useContext(Context);
   if (!value) throw new Error('useMarketplace must be used inside MarketplaceProvider');

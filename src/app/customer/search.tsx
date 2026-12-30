@@ -16,7 +16,7 @@ import { CustomerShell } from '@/components/customer/CustomerShell';
 import { FishCard } from '@/components/customer/atoms';
 import { CustomerIcon } from '@/components/customer/Icon';
 import { customerUi as c } from '@/components/customer/theme';
-import { categories, fishListings, getFishermanById } from '@/data/mockData';
+import { useMarketplace } from '@/components/customer/MarketplaceContext';
 
 type SortMode = 'default' | 'low' | 'high';
 const sortOptions: { id: SortMode; label: string; detail: string }[] = [
@@ -24,7 +24,6 @@ const sortOptions: { id: SortMode; label: string; detail: string }[] = [
   { id: 'low', label: 'Price: Low to high', detail: 'Find the most affordable catches first' },
   { id: 'high', label: 'Price: High to low', detail: 'Browse the highest priced catches first' },
 ];
-const locations = ['All locations', 'Negombo', 'Weligama'];
 const categoryImages: Record<string, number> = {
   fish: require('../../../assets/customer/tuna.jpg'),
   shellfish: require('../../../assets/customer/prawns.jpg'),
@@ -32,6 +31,8 @@ const categoryImages: Record<string, number> = {
 };
 export default function CustomerSearch() {
   const params = useLocalSearchParams<{ category?: string; q?: string }>();
+  const { categories, fishListings, getFishermanById } = useMarketplace();
+  const locations = ['All locations', ...new Set(fishListings.map((item) => item.location).filter(Boolean))];
   const insets = useSafeAreaInsets();
   const [picker, setPicker] = useState<'category' | 'location' | 'sort' | null>(null);
   const [query, setQuery] = useState(params.q ?? '');
@@ -64,7 +65,7 @@ export default function CustomerSearch() {
     if (sort === 'low') return [...filtered].sort((a, b) => a.price - b.price);
     if (sort === 'high') return [...filtered].sort((a, b) => b.price - a.price);
     return filtered;
-  }, [query, category, location, sort, availableOnly]);
+  }, [query, category, location, sort, availableOnly, fishListings, getFishermanById]);
   const reset = () => {
     setQuery('');
     setCategory('all');
@@ -336,9 +337,6 @@ export default function CustomerSearch() {
           </Pressable>
         </View>
       )}
-      <Text style={styles.demoNote}>
-        Sample data only · Availability, delivery estimates and prices are illustrative.
-      </Text>
     </CustomerShell>
   );
 }
@@ -535,5 +533,5 @@ const styles = StyleSheet.create({
     marginTop: 15,
   },
   resetLabel: { fontSize: 12, fontWeight: '900', color: '#FFFFFF' },
-  demoNote: { textAlign: 'center', fontSize: 10, color: c.muted, marginTop: 12 },
+  marketNote: { textAlign: 'center', fontSize: 10, color: c.muted, marginTop: 12 },
 });

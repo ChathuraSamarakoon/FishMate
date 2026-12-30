@@ -263,7 +263,7 @@ export default function FishermanTripsScreen() {
                 {/* 01. BOAT INFO & LOCATION */}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={1} style={styles.boatTitle}>
-                    {trip.boatName || profile.boatName || 'Sagara Rani II'}
+                    {trip.boatName || profile.boatName || ''}
                   </Text>
                   <View style={styles.locationZoneRow}>
                     <FishermanIcon name="pin" size={11} color={ui.tealDark} />

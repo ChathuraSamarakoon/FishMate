@@ -21,12 +21,7 @@ type BuyerType = 'wholesale_auction' | 'restaurant' | 'direct_consumer' | 'retai
 type PaymentStatus = 'paid_cash' | 'paid_bank' | 'pending';
 type SourceType = 'harbor_direct' | 'customer_app_order';
 
-const BUYER_PRESETS = [
-  'Ocean Fresh Seafood Exporters',
-  'The Lagoon Grill Restaurant',
-  'Harbor Pier Gate Walk-ins',
-  'Negombo Central Fish Market Stall #14',
-];
+
 
 const BUYER_TYPES: { label: string; value: BuyerType }[] = [
   { label: 'Wholesale Auction', value: 'wholesale_auction' },
@@ -49,6 +44,7 @@ export default function S20AddSaleScreen() {
 
   // 01. SELECTED TRIP CONTEXT
   const trip = trips.find((t) => t.id === tripId) || trips[0];
+  const BUYER_PRESETS = [...new Set(trips.flatMap((item) => (item.salesList ?? []).map((sale) => sale.buyerName)).filter(Boolean))];
   const existingSale = trip?.salesList?.find((s) => s.id === saleId);
   const isEditing = Boolean(existingSale);
 
@@ -57,14 +53,14 @@ export default function S20AddSaleScreen() {
   const landedSpeciesNames = landedCatches.map((c) => c.species);
 
   // Default fish type: from existing sale, or first landed catch, or preset
-  const defaultSpecies = existingSale?.speciesSold || landedSpeciesNames[0] || 'Yellowfin Tuna (Kelawalla)';
+  const defaultSpecies = existingSale?.speciesSold || landedSpeciesNames[0] || '';
 
-  const [buyerName, setBuyerName] = useState(existingSale?.buyerName || BUYER_PRESETS[0]);
+  const [buyerName, setBuyerName] = useState(existingSale?.buyerName || '');
   const [buyerType, setBuyerType] = useState<BuyerType>(existingSale?.buyerType || 'wholesale_auction');
   const [speciesSold, setSpeciesSold] = useState(defaultSpecies);
   const [customSpecies, setCustomSpecies] = useState('');
-  const [quantityKgText, setQuantityKgText] = useState(existingSale ? String(existingSale.quantityKg) : '20.0');
-  const [pricePerKgText, setPricePerKgText] = useState(existingSale ? String(existingSale.pricePerKg) : '2400');
+  const [quantityKgText, setQuantityKgText] = useState(existingSale ? String(existingSale.quantityKg) : '');
+  const [pricePerKgText, setPricePerKgText] = useState(existingSale ? String(existingSale.pricePerKg) : '');
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(existingSale?.paymentStatus || 'paid_bank');
   const [sourceType, setSourceType] = useState<SourceType>(existingSale?.sourceType || 'harbor_direct');
   const [orderNumberInput, setOrderNumberInput] = useState(existingSale?.orderNumber || '');
