@@ -1,4 +1,4 @@
-import { normalizePhone, validPhone } from '@/services/demoAuth';
+import { normalizePhone, validPhone } from '@/services/authService';
 
 export type AvatarTheme = 'aqua' | 'ocean' | 'sunset' | 'lavender';
 
@@ -20,7 +20,7 @@ export const AVATAR_THEMES: { value: AvatarTheme; name: string; color: string; a
 
 export function makeInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('') || 'FM';
+  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || 'FM';
 }
 
 export function sanitizeCustomerProfile(draft: CustomerProfileDraft): CustomerProfileDraft {
@@ -41,7 +41,7 @@ export function validateCustomerProfile(draft: CustomerProfileDraft): ProfileFie
   const profile = sanitizeCustomerProfile(draft);
   if (profile.fullName.length < 2) fields.fullName = 'Please enter your full name (at least 2 characters).';
   else if (profile.fullName.length > 60) fields.fullName = 'Please use 60 characters or fewer.';
-  if (!validPhone(profile.phone)) fields.phone = 'Use a valid Sri Lankan mobile number, e.g. 0771234567.';
+  if (!validPhone(profile.phone)) fields.phone = 'Use a valid Sri Lankan mobile number, e.g. 07XXXXXXXX.';
   if (profile.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) {
     fields.email = 'Enter a valid email address or leave this blank.';
   }

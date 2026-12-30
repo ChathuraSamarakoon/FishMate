@@ -167,7 +167,7 @@ export default function S13TripDetailsScreen() {
               ) : null}
             </View>
             <Text numberOfLines={1} style={styles.vesselSubTitle}>
-              ⛵ {trip.boatName || profile.boatName} · {profile.registrationNumber ?? 'CFV-A-4198-NEG'}
+              ⛵ {trip.boatName || profile.boatName} · {profile.registrationNumber ?? ''}
             </Text>
           </View>
 
@@ -502,7 +502,7 @@ export default function S13TripDetailsScreen() {
                           {e.title}
                         </Text>
                         <Text numberOfLines={1} style={styles.recordSubText}>
-                          {e.receiptNote ?? 'Harbor station slip'}
+                          {e.receiptNote ?? ''}
                         </Text>
                       </View>
                       <Text style={styles.expenseAmountText}>- {money(e.amount)}</Text>

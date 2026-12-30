@@ -1,3 +1,5 @@
+> Historical UI notes. For the current Laravel sign-in flow, see [Authentication](AUTH-OTP-IMPLEMENTATION.md). Use registered accounts and API records for testing.
+
 # FishMate · Customer Profile Screens C08–C09
 
 This implementation is based on the user's uploaded `fishmate(4).zip` project (Expo SDK 58 / React Native / TypeScript / Expo Router). The existing Splash, Ocean Waves, Authentication + OTP, Marketplace C01–C04, Inquiry C05–C07 and persistent animated bottom navigation are preserved.
@@ -11,7 +13,7 @@ This implementation is based on the user's uploaded `fishmate(4).zip` project (E
 
 ## User flow
 
-1. Sign in using the **Customer** demo account: `0771234567` / `FishMate123`.
+Register a customer account and sign in with your own credentials.
 2. In the customer bottom navigation, choose **Profile** → **C08 My Profile**.
 3. Tap **Edit profile** → **C09 Edit Profile**. The previous values are already filled.
 4. Update the name, phone number, optional email, city, address and/or avatar color.

@@ -190,7 +190,7 @@ export default function FishermanProfileScreen() {
           <View style={styles.sellerInfoCol}>
             <View style={styles.badgeRow}>
               <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>VERIFIED SELLER</Text>
+                <Text style={styles.verifiedText}>FISHERMAN</Text>
               </View>
               <View style={styles.ratingBadge}>
                 <Text style={styles.ratingText}>★ {profile.rating}</Text>
@@ -249,12 +249,12 @@ export default function FishermanProfileScreen() {
         {/* METADATA ROWS */}
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Fishing Vessel</Text>
-          <Text style={styles.detailValue}>{profile.boatName ?? 'Sagara Rani II'}</Text>
+          <Text style={styles.detailValue}>{profile.boatName ?? ''}</Text>
         </View>
 
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Harbor Reg #</Text>
-          <Text style={styles.detailValue}>{profile.registrationNumber ?? 'CFV-A-4198-NEG'}</Text>
+          <Text style={styles.detailValue}>{profile.registrationNumber ?? ''}</Text>
         </View>
 
         <View style={styles.detailRow}>
@@ -300,7 +300,7 @@ export default function FishermanProfileScreen() {
               {profile.village}
             </Text>
             <Text style={styles.stallAddress}>
-              {profile.stallAddress ?? 'Stall #14, Pier Gate 02, Negombo Fish Harbor, Marine Drive'}
+              {profile.stallAddress ?? ''}
             </Text>
           </View>
         </View>
@@ -311,14 +311,14 @@ export default function FishermanProfileScreen() {
           <View style={styles.locationMetaItem}>
             <Text style={styles.locationMetaLabel}>Harbor Berth</Text>
             <Text numberOfLines={1} style={styles.locationMetaValue}>
-              {profile.harborMooring ?? 'Berth A-07 (Opposite Ice Factory)'}
+              {profile.harborMooring ?? ''}
             </Text>
           </View>
 
           <View style={styles.locationMetaItem}>
             <Text style={styles.locationMetaLabel}>Operating Hours</Text>
             <Text numberOfLines={1} style={styles.locationMetaValue}>
-              {profile.operatingHours ?? '05:00 AM – 02:00 PM (Daily)'}
+              {profile.operatingHours ?? ''}
             </Text>
           </View>
         </View>
@@ -402,7 +402,7 @@ export default function FishermanProfileScreen() {
 
         <Text style={styles.coverageTownsTitle}>Covered Neighborhoods & Towns:</Text>
         <View style={styles.townsChipWrap}>
-          {(profile.deliveryTowns ?? ['Negombo', 'Kochchikade', 'Ja-Ela', 'Seeduwa', 'Katunayake']).map(
+          {(profile.deliveryTowns ?? []).map(
             (town, idx) => (
               <View key={idx} style={styles.townChip}>
                 <Text style={styles.townChipText}>📍 {town}</Text>
@@ -414,7 +414,6 @@ export default function FishermanProfileScreen() {
         <View style={styles.deliveryNoteRow}>
           <FishermanIcon name="clock" size={13} color={ui.muted} />
           <Text style={styles.deliveryNoteText}>
-            Dispatched on crushed ice within 30–45 mins of boat arrival.
           </Text>
         </View>
       </View>

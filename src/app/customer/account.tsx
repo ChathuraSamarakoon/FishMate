@@ -11,7 +11,7 @@ import {
 import { useCustomerProfile } from '@/components/customer/CustomerProfileContext';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
 import { customerUi as c } from '@/components/customer/theme';
-import { logout } from '@/services/demoAuth';
+import { logoutUser } from '@/services/authService';
 
 const profileBanner = require('../../../assets/customer/profile-banner.png');
 
@@ -27,7 +27,7 @@ export default function CustomerMyProfile() {
           <CustomerIcon name="user" color={c.tealDark} size={42} />
           <Text style={styles.signedOutTitle}>Sign in to view your profile</Text>
           <Text style={styles.signedOutBody}>
-            Your customer profile becomes available after you log in with a demo customer account.
+            Your customer profile becomes available after you log in with a customer account.
           </Text>
           <Pressable
             onPress={() => router.replace('/login')}
@@ -49,21 +49,21 @@ export default function CustomerMyProfile() {
     profile.address,
   ].filter(Boolean).length;
   const completion = Math.round((filledFields / 5) * 100);
-  const ownInquiries = inquiries.filter((inquiry) => !inquiry.isSample).length;
+  const ownInquiries = inquiries.length;
 
   return (
     <CustomerShell title="My profile" subtitle="C08 · Your FishMate account">
       {saved === '1' ? (
         <ProfileNotice kind="success">
-          Profile updated! Your changes are saved in this demo session.
+          Profile updated! Your changes have been saved.
         </ProfileNotice>
       ) : null}
       <View style={styles.hero}>
         <Image source={profileBanner} resizeMode="cover" style={styles.heroArtwork} />
         <View style={styles.heroTop}>
           <Text style={styles.heroEyebrow}>MY FISHMATE ACCOUNT</Text>
-          <View style={styles.demoBadge}>
-            <Text style={styles.demoBadgeText}>DEMO CUSTOMER</Text>
+          <View style={styles.roleBadge}>
+            <Text style={styles.roleBadgeText}>CUSTOMER</Text>
           </View>
         </View>
         <View style={styles.heroMain}>
@@ -103,7 +103,7 @@ export default function CustomerMyProfile() {
 
       <ProfileSectionHeading
         title="Personal details"
-        subtitle="The information currently saved in your demo account"
+        subtitle="The information currently saved in your account"
       />
       <View style={styles.detailsCard}>
         <ProfileInfoRow icon="user" label="Full name" value={profile.fullName} />
@@ -163,7 +163,7 @@ export default function CustomerMyProfile() {
           </View>
           <View style={styles.actionTextWrap}>
             <Text style={styles.actionTitle}>My orders</Text>
-            <Text style={styles.actionSub}>View demo orders, payment and delivery tracking</Text>
+            <Text style={styles.actionSub}>View orders, payment and delivery tracking</Text>
           </View>
           <CustomerIcon name="chevron-right" color={c.muted} size={19} />
         </Pressable>
@@ -199,15 +199,11 @@ export default function CustomerMyProfile() {
         </Pressable>
       </View>
 
-      <ProfileNotice>
-        Your profile is a frontend demo. No data is saved to a server, and edits reset when the app
-        fully restarts.
-      </ProfileNotice>
       <Pressable
         accessibilityRole="button"
         style={styles.logoutButton}
         onPress={() => {
-          logout();
+          void logoutUser();
           router.replace('/login');
         }}
       >
@@ -265,7 +261,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heroEyebrow: { color: '#A6F1E7', fontSize: 10, fontWeight: '900', letterSpacing: 1.2 },
-  demoBadge: {
+  roleBadge: {
     backgroundColor: 'rgba(123,239,227,.16)',
     borderWidth: 1,
     borderColor: 'rgba(123,239,227,.28)',
@@ -273,7 +269,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
-  demoBadgeText: { color: '#C6FFF6', fontSize: 9, fontWeight: '900', letterSpacing: 0.6 },
+  roleBadgeText: { color: '#C6FFF6', fontSize: 9, fontWeight: '900', letterSpacing: 0.6 },
   heroMain: {
     flexDirection: 'row',
     gap: 14,

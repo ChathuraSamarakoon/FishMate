@@ -1,9 +1,8 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import type { DemoInquiry, InquiryStatus } from './MarketplaceContext';
+import { useMarketplace, type CustomerInquiry, type InquiryStatus } from './MarketplaceContext';
 import { CustomerIcon } from './Icon';
 import { customerUi as c } from './theme';
-import { getFishermanById, getListingById } from '@/data/mockData';
 import { formatInquiryDate, formatInquiryTime, inquiryStatusLabels } from '@/utils/inquiryUtils';
 
 const pillStyles: Record<InquiryStatus, { bg: string; fg: string; dot: string }> = {
@@ -23,11 +22,12 @@ export function InquiryStatusPill({ status }: { status: InquiryStatus }) {
 export function InquiryNotice({ compact = false }: { compact?: boolean }) {
   return <View style={[styles.notice, compact && { marginTop: 6 }]}>
     <CustomerIcon name="sparkles" color={c.tealDark} size={18} />
-    <Text style={styles.noticeText}>Prototype only. Inquiries and replies here are <Text style={{ fontWeight: '900' }}>local demo records</Text> — nothing is sent to a real fisherman.</Text>
+    <Text style={styles.noticeText}>Open an inquiry to see replies from the seller.</Text>
   </View>;
 }
 
-export function InquiryCard({ inquiry }: { inquiry: DemoInquiry }) {
+export function InquiryCard({ inquiry }: { inquiry: CustomerInquiry }) {
+  const { getFishermanById, getListingById } = useMarketplace();
   const seller = getFishermanById(inquiry.sellerId);
   const listing = inquiry.listingId ? getListingById(inquiry.listingId) : undefined;
   return <Pressable
@@ -55,7 +55,7 @@ export function InquiryCard({ inquiry }: { inquiry: DemoInquiry }) {
     </View>
     <Text style={styles.message} numberOfLines={2}>{inquiry.message}</Text>
     <View style={styles.cardFooter}>
-      <Text style={styles.time}>{formatInquiryTime(inquiry.createdAt)}{inquiry.isSample ? ' · Sample' : ' · Your demo entry'}</Text>
+      <Text style={styles.time}>{formatInquiryTime(inquiry.createdAt)}</Text>
       <Text style={styles.view}>View details  ›</Text>
     </View>
   </Pressable>;

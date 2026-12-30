@@ -38,10 +38,10 @@ export default function S04DeliverySettingsScreen() {
     (profile.maxDistanceKm ?? 15).toString(),
   );
   const [stallAddress, setStallAddress] = useState(
-    profile.stallAddress ?? 'Stall #14, Pier Gate 02, Negombo Fish Harbor, Marine Drive',
+    profile.stallAddress ?? '',
   );
-  const [village, setVillage] = useState(profile.village ?? 'Negombo Fish Harbor');
-  const [contactNumber, setContactNumber] = useState(profile.contactNumber ?? '071 234 5678');
+  const [village, setVillage] = useState(profile.village ?? '');
+  const [contactNumber, setContactNumber] = useState(profile.contactNumber ?? '');
 
   // Phone error state
   const [phoneError, setPhoneError] = useState('');
@@ -76,7 +76,7 @@ export default function S04DeliverySettingsScreen() {
     }
     const phoneRegex = /^(?:0|\+?94)?[1-9][0-9]{7,9}$/;
     if (!phoneRegex.test(cleaned)) {
-      setPhoneError('Enter a valid phone number (e.g. 071 234 5678).');
+      setPhoneError('Enter a valid phone number (e.g. 07X XXX XXXX).');
       return false;
     }
     setPhoneError('');
@@ -465,7 +465,7 @@ export default function S04DeliverySettingsScreen() {
           }}
           onBlur={() => validatePhone(contactNumber)}
           keyboardType="phone-pad"
-          placeholder="e.g. 071 234 5678"
+          placeholder="e.g. 07X XXX XXXX"
           placeholderTextColor={ui.mutedLight}
           style={[styles.input, phoneError ? styles.inputError : null]}
         />

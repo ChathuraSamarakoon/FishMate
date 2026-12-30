@@ -79,7 +79,7 @@ export default function S08EditListingScreen() {
     listing ? ((listing.stockLabel as any) || 'Ready stock') : 'Ready stock',
   );
   const [freshness, setFreshness] = useState(
-    listing ? listing.freshness : 'Caught this morning · Landed at Negombo Pier',
+    listing ? listing.freshness : '',
   );
   const [shortDesc, setShortDesc] = useState(listing ? listing.shortDescription : '');
   const [description, setDescription] = useState(listing ? listing.description : '');

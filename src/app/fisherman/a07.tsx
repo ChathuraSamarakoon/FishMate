@@ -4,50 +4,19 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
 import { FishermanShell } from '@/components/fisherman/FishermanShell';
-import { FishermanIcon } from '@/components/fisherman/FishermanIcon';
 import { fishermanUi as ui } from '@/components/fisherman/theme';
 import { useFisherman } from '@/components/fisherman/FishermanContext';
-import { logout } from '@/services/demoAuth';
+import { logoutUser } from '@/services/authService';
 
 export default function A07AccountSettingsScreen() {
-  const { profile, resetDemoData } = useFisherman();
+  const { profile } = useFisherman();
 
-  const [orderSms, setOrderSms] = useState(true);
-  const [inquiryAlerts, setInquiryAlerts] = useState(true);
-  const [seaWeatherAlerts, setSeaWeatherAlerts] = useState(true);
   const [appLanguage, setAppLanguage] = useState<'EN' | 'SI'>('EN');
-
-  const handleEditBank = () => {
-    Alert.alert(
-      'Bank Account Verification',
-      'Payout account is currently linked to Bank of Ceylon (BOC), Negombo Branch.\n\nTo update payout credentials, harbor seller re-verification is required.',
-      [{ text: 'OK' }],
-    );
-  };
-
-  const handleResetData = () => {
-    Alert.alert(
-      'Reset Demo Data',
-      'Reset all mock catches, trips, orders and inquiries to initial state?',
-      [
-        {
-          text: 'Reset All',
-          style: 'destructive',
-          onPress: () => {
-            resetDemoData();
-            Alert.alert('Reset Complete', 'Demo data reset to Sunil Perera default storefront.');
-          },
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-    );
-  };
 
   const handleLogout = () => {
     Alert.alert('Log Out', 'Are you sure you want to log out of your fisherman account?', [
@@ -55,7 +24,7 @@ export default function A07AccountSettingsScreen() {
         text: 'Log Out',
         style: 'destructive',
         onPress: () => {
-          logout();
+          void logoutUser();
           router.replace('/login');
         },
       },
@@ -84,7 +53,7 @@ export default function A07AccountSettingsScreen() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.verifiedRow}>
               <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>OFFICIAL HARBOR SUPPLIER</Text>
+                <Text style={styles.verifiedText}>FISHERMAN</Text>
               </View>
             </View>
             <Text numberOfLines={1} style={styles.sellerName}>
@@ -99,91 +68,8 @@ export default function A07AccountSettingsScreen() {
         <View style={styles.divider} />
 
         <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>Supplier ID</Text>
-          <Text style={styles.metaValue}>FISHMATE-LK-NEG-001</Text>
-        </View>
-        <View style={styles.metaRow}>
           <Text style={styles.metaLabel}>Vessel Mooring</Text>
           <Text style={styles.metaValue}>{profile.boatName} ({profile.registrationNumber})</Text>
-        </View>
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>Status</Text>
-          <Text style={[styles.metaValue, { color: ui.success }]}>● Fully Verified & Active</Text>
-        </View>
-      </View>
-
-      {/* PAYOUT BANK DETAILS */}
-      <View style={styles.card}>
-        <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardTitle}>Earnings & Payout Bank Account</Text>
-          <Pressable onPress={handleEditBank}>
-            <Text style={styles.editActionText}>Change</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.cardSub}>
-          Customer orders paid online are automatically transferred to your bank account daily:
-        </Text>
-
-        <View style={styles.bankCardBox}>
-          <View style={styles.bankTopRow}>
-            <Text style={styles.bankName}>Bank of Ceylon (BOC)</Text>
-            <View style={styles.directDepositBadge}>
-              <Text style={styles.directDepositText}>Direct Payout</Text>
-            </View>
-          </View>
-          <Text style={styles.accountNumber}>•••• •••• •••• 8841</Text>
-          <View style={styles.bankBottomRow}>
-            <Text style={styles.accountName}>W. SUNIL PERERA</Text>
-            <Text style={styles.branchName}>Negombo Main Branch</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* NOTIFICATIONS & SMS */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Notifications & SMS Alerts</Text>
-
-        <View style={styles.switchRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.switchTitle}>New Order SMS Alerts</Text>
-            <Text style={styles.switchSub}>Instant SMS when a buyer orders catch</Text>
-          </View>
-          <Switch
-            value={orderSms}
-            onValueChange={setOrderSms}
-            trackColor={{ false: '#D4E2E0', true: ui.teal }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
-
-        <View style={styles.switchDivider} />
-
-        <View style={styles.switchRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.switchTitle}>Buyer Pre-order Inquiries</Text>
-            <Text style={styles.switchSub}>Push alerts for custom fish cut questions</Text>
-          </View>
-          <Switch
-            value={inquiryAlerts}
-            onValueChange={setInquiryAlerts}
-            trackColor={{ false: '#D4E2E0', true: ui.teal }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
-
-        <View style={styles.switchDivider} />
-
-        <View style={styles.switchRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.switchTitle}>Marine Weather Warnings</Text>
-            <Text style={styles.switchSub}>Sea state and western coast gale alerts</Text>
-          </View>
-          <Switch
-            value={seaWeatherAlerts}
-            onValueChange={setSeaWeatherAlerts}
-            trackColor={{ false: '#D4E2E0', true: ui.teal }}
-            thumbColor="#FFFFFF"
-          />
         </View>
       </View>
 
@@ -211,22 +97,6 @@ export default function A07AccountSettingsScreen() {
             </Text>
           </Pressable>
         </View>
-      </View>
-
-      {/* DEMO DATA RESET */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Demo Simulation Controls</Text>
-        <Text style={styles.cardSub}>
-          Reset all mock catch listings, voyages, and customer orders back to Sunil Perera default demo data.
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleResetData}
-          style={styles.resetBtn}
-        >
-          <FishermanIcon name="sparkles" size={14} color={ui.navy} />
-          <Text style={styles.resetBtnText}>Reset Demo Data</Text>
-        </Pressable>
       </View>
 
       {/* LOGOUT BUTTON */}

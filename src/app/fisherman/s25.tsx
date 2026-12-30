@@ -174,7 +174,8 @@ export default function S25ManageDeliveryScreen() {
 
   // 02. BUTTONS & NAVIGATION: CALL CUSTOMER
   const handleCallCustomer = () => {
-    const phone = order.customerPhone || '077 344 1902';
+    const phone = order.customerPhone;
+    if (!phone) return Alert.alert('Contact number unavailable');
     Linking.openURL(`tel:${phone}`).catch(() => {
       Alert.alert('Call Customer', `Dialing ${phone} for ${order.customerName}`);
     });
@@ -182,7 +183,8 @@ export default function S25ManageDeliveryScreen() {
 
   // Direct SMS action
   const handleMessageCustomer = () => {
-    const phone = order.customerPhone || '077 344 1902';
+    const phone = order.customerPhone;
+    if (!phone) return Alert.alert('Contact number unavailable');
     Linking.openURL(`sms:${phone}`).catch(() => {
       Alert.alert('SMS Customer', `Opening messaging for ${phone}`);
     });
@@ -275,7 +277,6 @@ export default function S25ManageDeliveryScreen() {
             <Text style={styles.addressLabel}>DELIVERY ADDRESS</Text>
             <Text style={styles.addressValue}>{order.customerLocation}</Text>
             <Text style={styles.addressDistance}>
-              📍 Approx. 1.8 km from Negombo Harbor Pier · ~8-12 mins transit
             </Text>
             <Text style={styles.addressTargetTime}>
               Target Delivery: {order.deliveryTime}
@@ -307,7 +308,7 @@ export default function S25ManageDeliveryScreen() {
               {order.customerName}
             </Text>
             <Text style={styles.customerPhone}>
-              {order.customerPhone || '077 344 1902'}
+              {order.customerPhone || ''}
             </Text>
           </View>
 

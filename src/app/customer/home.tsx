@@ -11,9 +11,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CustomerIcon } from '@/components/customer/Icon';
-import { featuredListings, fishermen, nearbyListings } from '@/data/mockData';
 import { FishCard, SellerCard } from '@/components/customer/atoms';
-import { getSession } from '@/services/demoAuth';
+import { getSession } from '@/services/authService';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
 
 const logo = require('../../../assets/fishmate/fishmate-icon.png');
@@ -29,8 +28,8 @@ const categoryTiles = [
 
 export default function CustomerHome() {
   const session = getSession();
-  const firstName = session?.role === 'customer' ? session.fullName.split(' ')[0] : 'Demo';
-  const { cart } = useMarketplace();
+  const firstName = session?.role === 'customer' ? session.fullName.split(' ')[0] : 'Guest';
+  const { cart, featuredListings, fishermen, nearbyListings, loading, error } = useMarketplace();
   const { width } = useWindowDimensions();
   const contentWidth = Math.min(width, 680) - 36;
   const categoryIconSize = Math.min(64, (contentWidth - 28) / 5 - 8);
@@ -80,7 +79,7 @@ export default function CustomerHome() {
           <Text style={styles.chevron}>⌄</Text>
           <View style={styles.locationDivider} />
           <Text numberOfLines={1} style={styles.locationValue}>
-            Negombo · Weligama
+            All locations
           </Text>
           <CustomerIcon name="chevron-right" size={18} color="#0B1531" />
         </Pressable>
@@ -128,7 +127,7 @@ export default function CustomerHome() {
           {(
             [
               { icon: 'truck', label: 'Fresh delivery' },
-              { icon: 'shield', label: 'Verified sellers' },
+              { icon: 'shield', label: 'Local sellers' },
               { icon: 'leaf', label: 'Quality assured' },
             ] as const
           ).map((item, index) => (
@@ -218,7 +217,7 @@ export default function CustomerHome() {
             <Text accessibilityRole="header" style={styles.sectionTitle}>
               <Text style={styles.leaf}>✦ </Text>Today’s fresh picks
             </Text>
-            <Text style={styles.sectionSubtitle}>Handpicked listings for you, freshly sourced</Text>
+            <Text style={styles.sectionSubtitle}>{loading ? 'Loading listings...' : error || (featuredListings.length ? 'Available catches' : 'No catches listed yet.')}</Text>
           </View>
           <Pressable onPress={openSearch} accessibilityRole="button" style={styles.seeAll}>
             <Text style={styles.seeAllText}>See all</Text>
@@ -317,13 +316,6 @@ export default function CustomerHome() {
             }
           />
         ))}
-        <View style={styles.demoDisclaimer}>
-          <CustomerIcon name="sparkles" size={18} color="#007D82" />
-          <Text style={styles.demoNote}>
-            FishMate UI preview ? Prices, sellers, ratings and delivery times are demo data, not
-            real offers.
-          </Text>
-        </View>
       </ScrollView>
       <View pointerEvents="none" style={styles.footerWaves}>
         <View style={styles.waveBack} />
@@ -628,7 +620,7 @@ const styles = StyleSheet.create({
   listingDescription: { fontSize: 11, lineHeight: 16, color: '#667D85' },
   listingLocation: { flexDirection: 'row', alignItems: 'center', gap: 4, marginVertical: 4 },
   listingMeta: { flex: 1, fontSize: 10, color: '#667D85' },
-  demoDisclaimer: {
+  marketDisclaimer: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 9,
@@ -637,5 +629,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#DFF5F3',
     marginTop: 17,
   },
-  demoNote: { flex: 1, color: '#667D85', fontSize: 11, lineHeight: 17 },
+  marketNote: { flex: 1, color: '#667D85', fontSize: 11, lineHeight: 17 },
 });

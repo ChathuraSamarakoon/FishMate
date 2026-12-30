@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -57,7 +56,7 @@ function matchesOrderStatus(orderStatus: FishermanOrderStatus, filter: OrderFilt
 }
 
 export default function S22OrdersScreen() {
-  const { orders, isSimulatingEmpty, toggleSimulateEmpty, resetDemoData } = useFisherman();
+  const { orders, refreshAll } = useFisherman();
   const [filter, setFilter] = useState<OrderFilterTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -74,7 +73,6 @@ export default function S22OrdersScreen() {
 
   // Filter orders based on active filter tab and text search
   const filteredOrders = useMemo(() => {
-    if (isSimulatingEmpty) return [];
 
     return orders.filter((o) => {
       const statusMatch = matchesOrderStatus(o.status, filter);
@@ -89,7 +87,7 @@ export default function S22OrdersScreen() {
 
       return statusMatch && searchMatch;
     });
-  }, [orders, filter, searchQuery, isSimulatingEmpty]);
+  }, [orders, filter, searchQuery]);
 
   // Total gross value of currently filtered orders
   const filteredTotalValue = useMemo(
@@ -271,28 +269,20 @@ export default function S22OrdersScreen() {
           <EmptyStateCard
             title="No Orders Found"
             description={
-              isSimulatingEmpty
-                ? 'Demo simulation mode is active. No orders are currently visible.'
-                : searchQuery
+              searchQuery
                 ? `No orders matching "${searchQuery}" under ${filter} filter.`
                 : `There are currently no ${filter} orders in your queue.`
             }
             icon="bag"
             actionText={
-              isSimulatingEmpty
-                ? 'Restore Sample Orders'
-                : searchQuery || filter !== 'all'
+              searchQuery || filter !== 'all'
                 ? 'Reset to All Orders'
-                : 'Refresh Demo Orders'
+                : 'Refresh orders'
             }
             onAction={() => {
-              if (isSimulatingEmpty) {
-                toggleSimulateEmpty();
-              } else {
                 setSearchQuery('');
                 setFilter('all');
-                resetDemoData();
-              }
+              void refreshAll();
             }}
           />
         </View>
@@ -381,29 +371,6 @@ export default function S22OrdersScreen() {
         </View>
       )}
 
-      {/* DEMO EMPTY STATE TOGGLE & FOOTER */}
-      <View style={styles.footerToolsRow}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={toggleSimulateEmpty}
-          style={styles.demoToggleBtn}
-        >
-          <Text style={styles.demoToggleText}>
-            {isSimulatingEmpty ? '👁 Show Orders' : '🧪 Test Empty State'}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            resetDemoData();
-            Alert.alert('Demo Orders Reset', 'Sample orders restored.');
-          }}
-          style={styles.demoToggleBtn}
-        >
-          <Text style={styles.demoToggleText}>🔄 Reset Demo Data</Text>
-        </Pressable>
-      </View>
     </FishermanShell>
   );
 }
@@ -739,25 +706,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '900',
     color: ui.tealDark,
-  },
-  footerToolsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 12,
-    marginTop: 6,
-    marginBottom: 30,
-  },
-  demoToggleBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: ui.surface,
-    borderWidth: 1,
-    borderColor: ui.border,
-  },
-  demoToggleText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: ui.navy,
   },
 });

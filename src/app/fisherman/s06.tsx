@@ -22,15 +22,13 @@ const redSnapper = require('../../../assets/customer/red_snapper.jpg');
 const prawns = require('../../../assets/customer/prawns.jpg');
 const mackerel = require('../../../assets/customer/mackerel.jpg');
 const blueCrab = require('../../../assets/customer/blue_crab.jpg');
-const shop1 = require('../../../assets/customer/shop_1.jpg');
-const shop2 = require('../../../assets/customer/shop_2.jpg');
 
 const SPECIES_PRESETS = [
-  { id: 'tuna', name: 'Yellowfin Tuna (කෙළවල්ලා)', price: 4200, category: 'Premium Pelagic', img: tuna },
-  { id: 'snapper', name: 'Red Snapper (තම්බලයා)', price: 3150, category: 'Coastal Catch', img: redSnapper },
-  { id: 'prawns', name: 'Jumbo Prawns (ඉස්සෝ)', price: 3650, category: 'Shellfish', img: prawns },
-  { id: 'mackerel', name: 'King Mackerel (තෝරා)', price: 2600, category: 'Daily Catch', img: mackerel },
-  { id: 'crab', name: 'Blue Crab (කකුළුවෝ)', price: 2950, category: 'Shellfish', img: blueCrab },
+  { id: 'tuna', name: 'Yellowfin Tuna (කෙළවල්ලා)', category: 'Premium Pelagic', img: tuna },
+  { id: 'snapper', name: 'Red Snapper (තම්බලයා)', category: 'Coastal Catch', img: redSnapper },
+  { id: 'prawns', name: 'Jumbo Prawns (ඉස්සෝ)', category: 'Shellfish', img: prawns },
+  { id: 'mackerel', name: 'King Mackerel (තෝරා)', category: 'Daily Catch', img: mackerel },
+  { id: 'crab', name: 'Blue Crab (කකුළුවෝ)', category: 'Shellfish', img: blueCrab },
 ];
 
 const PHOTO_PRESETS = [
@@ -61,16 +59,16 @@ export default function S06AddFishScreen() {
   const [selectedSpecies, setSelectedSpecies] = useState(SPECIES_PRESETS[0]);
   const [customName, setCustomName] = useState(SPECIES_PRESETS[0].name);
   const [category, setCategory] = useState(SPECIES_PRESETS[0].category);
-  const [weightKg, setWeightKg] = useState('10');
-  const [pricePerKg, setPricePerKg] = useState(SPECIES_PRESETS[0].price.toString());
+  const [weightKg, setWeightKg] = useState('');
+  const [pricePerKg, setPricePerKg] = useState('');
   const [selectedImage, setSelectedImage] = useState<any>(SPECIES_PRESETS[0].img);
   const [stockStatus, setStockStatus] = useState<'Ready stock' | 'Limited stock' | 'Unavailable'>('Ready stock');
-  const [freshness, setFreshness] = useState('Landed 1 hr ago at Negombo');
+  const [freshness, setFreshness] = useState('');
   const [selectedPrep, setSelectedPrep] = useState<string[]>([
     PREPARATION_OPTIONS[0],
     PREPARATION_OPTIONS[1],
   ]);
-  const [notes, setNotes] = useState('Chilled on clean crushed ice, direct from Sagara Rani II boat landing.');
+  const [notes, setNotes] = useState('');
 
   // Validation errors
   const [nameError, setNameError] = useState('');
@@ -91,7 +89,7 @@ export default function S06AddFishScreen() {
     setSelectedSpecies(item);
     setCustomName(item.name);
     setCategory(item.category);
-    setPricePerKg(item.price.toString());
+    setPricePerKg('');
     setSelectedImage(item.img);
     setNameError('');
     setPriceError('');
@@ -143,7 +141,11 @@ export default function S06AddFishScreen() {
   };
 
   // 02. PUBLISH LISTING -> S05
-  const handlePublish = () => {
+  const handlePublish = async () => {
+    if (!profile.village.trim()) {
+      Alert.alert('Location required', 'Set your selling location in your profile before publishing.');
+      return;
+    }
     if (!validateForm()) {
       Alert.alert('Validation Error', 'Please correct the highlighted fields before publishing.');
       return;
@@ -152,30 +154,35 @@ export default function S06AddFishScreen() {
     // Determine resolved stock label
     const resolvedStock = isZeroQty ? 'Unavailable' : stockStatus;
 
-    addListing({
-      id: `listing-${Date.now()}`,
-      name: customName.trim(),
-      category,
-      shortDescription: `${selectedPrep.join(', ')} · ${freshness}`,
-      description: notes.trim(),
-      price: priceNum,
-      unit: '/kg',
-      weightLabel: `${weightNum} kg available`,
-      availableKg: weightNum,
-      stockLabel: resolvedStock,
-      freshness: freshness.trim(),
-      rating: 5.0,
-      reviewCount: 1,
-      location: profile.village || 'Negombo Fish Harbor',
-      deliveryEta: '30–45 min',
-      distance: profile.stallAddress ? 'Harbor Pier' : 'Direct boat landing',
-      image: selectedImage ?? tuna,
-      sellerId: profile.id || 'fisher-01',
-      tags: ['New catch', 'Freshly landed', 'Harbor direct'],
-      galleryImages: [selectedImage ?? tuna, shop1, shop2],
-      listingDate: 'Today, Just now',
-      sellingLocation: `${profile.village} · ${profile.stallAddress ?? 'Stall #14, Pier Gate 02'}`,
-    });
+    try {
+      await addListing({
+        id: `listing-${Date.now()}`,
+        name: customName.trim(),
+        category,
+        shortDescription: `${selectedPrep.join(', ')} · ${freshness}`,
+        description: notes.trim(),
+        price: priceNum,
+        unit: '/kg',
+        weightLabel: `${weightNum} kg available`,
+        availableKg: weightNum,
+        stockLabel: resolvedStock,
+        freshness: freshness.trim(),
+        rating: 0,
+        reviewCount: 0,
+        location: profile.village || '',
+        deliveryEta: '',
+        distance: '',
+        image: selectedImage ?? tuna,
+        sellerId: profile.id,
+        tags: selectedPrep,
+        galleryImages: selectedImage ? [selectedImage] : [],
+        listingDate: new Date().toISOString().slice(0, 10),
+        sellingLocation: `${profile.village} · ${profile.stallAddress ?? ''}`,
+      });
+    } catch (error) {
+      Alert.alert('Unable to publish', error instanceof Error ? error.message : 'Please try again.');
+      return;
+    }
 
     Alert.alert(
       'Catch Published! (S06)',
@@ -251,7 +258,6 @@ export default function S06AddFishScreen() {
                 >
                   {item.name}
                 </Text>
-                <Text style={styles.speciesPrice}>{money(item.price)}/kg</Text>
               </Pressable>
             );
           })}

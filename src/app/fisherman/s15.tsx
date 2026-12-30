@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FishermanShell } from '@/components/fisherman/FishermanShell';
@@ -8,41 +7,9 @@ import { fishermanUi as ui } from '@/components/fisherman/theme';
 import { useFisherman } from '@/components/fisherman/FishermanContext';
 import type { TripCatchRecord } from '@/types';
 
-// Sample dataset requested: Tuna 80kg, Mackerel 30kg, Sardines 20kg (Total: 130kg)
-const SAMPLE_CATCHES: TripCatchRecord[] = [
-  {
-    id: 'sample-c1',
-    species: 'Yellowfin Tuna (Kelawalla)',
-    weightKg: 80.0,
-    grade: 'Grade A (Sashimi Export)',
-    storageMethod: 'Cold Ice Bin #1 (Flake Ice)',
-    recordedAt: 'Today, 08:30 AM',
-    estimatedValue: 144000,
-  },
-  {
-    id: 'sample-c2',
-    species: 'Spanish Mackerel (Tora)',
-    weightKg: 30.0,
-    grade: 'Grade A (Fresh Table Market)',
-    storageMethod: 'Crushed Ice Bin #2',
-    recordedAt: 'Today, 08:50 AM',
-    estimatedValue: 72000,
-  },
-  {
-    id: 'sample-c3',
-    species: 'Spotted Sardines (Hurulla)',
-    weightKg: 20.0,
-    grade: 'Grade B (Commercial / Processing)',
-    storageMethod: 'Chilled Seawater Slurry',
-    recordedAt: 'Today, 09:10 AM',
-    estimatedValue: 13000,
-  },
-];
-
 export default function S15CatchRecordsScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
-  const { trips, updateTrip, deleteTripCatch } = useFisherman();
-  const [usingSampleDemo, setUsingSampleDemo] = useState(false);
+  const { trips, deleteTripCatch } = useFisherman();
 
   // Find target trip
   const trip = trips.find((t) => t.id === tripId) || trips[0];
@@ -69,12 +36,7 @@ export default function S15CatchRecordsScreen() {
     );
   }
 
-  // Active catches list (either live from trip or sample demonstration)
-  const activeCatches: TripCatchRecord[] = usingSampleDemo
-    ? SAMPLE_CATCHES
-    : trip.catches && trip.catches.length > 0
-    ? trip.catches
-    : SAMPLE_CATCHES;
+  const activeCatches: TripCatchRecord[] = trip.catches ?? [];
 
   // 03. BEHAVIOR & VALIDATION:
   // Dynamically calculate total kg across all fish types
@@ -103,26 +65,10 @@ export default function S15CatchRecordsScreen() {
           text: 'Remove',
           style: 'destructive',
           onPress: () => {
-            if (usingSampleDemo) {
-              setUsingSampleDemo(false);
-            } else {
               deleteTripCatch(trip.id, catchItem.id);
-            }
           },
         },
       ],
-    );
-  };
-
-  const handleApplySampleToTrip = () => {
-    updateTrip(trip.id, {
-      catches: SAMPLE_CATCHES,
-      catchVolumeKg: 130.0,
-    });
-    setUsingSampleDemo(false);
-    Alert.alert(
-      'Sample Applied (S15)',
-      'Loaded sample catch haul:\n• Tuna: 80.0 kg\n• Mackerel: 30.0 kg\n• Sardines: 20.0 kg\n\nTotal: 130.0 kg successfully calculated.',
     );
   };
 
@@ -237,26 +183,6 @@ export default function S15CatchRecordsScreen() {
             </Pressable>
           </View>
         </View>
-      </View>
-
-      {/* SAMPLE DEMO CALLOUT (Tuna 80kg, Mackerel 30kg, Sardines 20kg) */}
-      <View style={styles.sampleBanner}>
-        <View style={styles.sampleIconWrap}>
-          <FishermanIcon name="sparkles" size={15} color={ui.tealDark} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.sampleTitle}>Target Sample Data</Text>
-          <Text style={styles.sampleBody}>
-            Tuna 80kg + Mackerel 30kg + Sardines 20kg = 130kg Total
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleApplySampleToTrip}
-          style={styles.applySampleBtn}
-        >
-          <Text style={styles.applySampleBtnText}>Load Sample</Text>
-        </Pressable>
       </View>
 
       {/* 01. FISH TYPE-WISE CATCH TABLE / LIST */}
@@ -570,49 +496,6 @@ const styles = StyleSheet.create({
   addCatchHeaderBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#FFFFFF',
-  },
-
-  // SAMPLE BANNER
-  sampleBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF9C3',
-    borderRadius: 14,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#FDE047',
-    marginBottom: 14,
-    gap: 8,
-  },
-  sampleIconWrap: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    backgroundColor: '#FEF08A',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sampleTitle: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#854D0E',
-  },
-  sampleBody: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#713F12',
-    marginTop: 1,
-  },
-  applySampleBtn: {
-    backgroundColor: '#CA8A04',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  applySampleBtnText: {
-    fontSize: 10,
-    fontWeight: '900',
     color: '#FFFFFF',
   },
 

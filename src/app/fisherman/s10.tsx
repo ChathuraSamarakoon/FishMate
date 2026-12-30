@@ -22,10 +22,9 @@ import type { FishermanInquiryStatus } from '@/types';
 const tuna = require('../../../assets/customer/tuna.jpg');
 
 const TEMPLATE_REPLIES = [
-  'Yes, landed this morning from Sagara Rani II. Fresh & chilled on ice!',
-  'We can clean, gut, and portion into 1kg steak packs for you.',
-  'Doorstep ice-box delivery is available within 15km of Negombo harbor (Rs. 250 fee).',
-  'Will reserve your requested catch upon morning boat landing at pier gate 02.',
+  'Thank you for your inquiry.',
+  'How many kilograms would you like?',
+  'Where would you like the order delivered?',
 ];
 
 export default function S10InquiryDetailsScreen() {
@@ -190,7 +189,7 @@ export default function S10InquiryDetailsScreen() {
             <View style={styles.phoneRow}>
               <FishermanIcon name="phone" size={13} color={ui.tealDark} />
               <Text style={styles.phoneText}>
-                {inquiry.customerPhone || '071 234 5678'}
+                {inquiry.customerPhone || ''}
               </Text>
             </View>
 

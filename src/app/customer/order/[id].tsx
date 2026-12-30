@@ -2,19 +2,17 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CustomerShell } from '@/components/customer/CustomerShell';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
-import { CostSummary, DemoNotice, OrderStatusPill, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
+import { CostSummary, ShopNotice, OrderStatusPill, ShopHeading, ShopPrimaryButton } from '@/components/customer/ShopUI';
 import { customerUi as c } from '@/components/customer/theme';
-import { getFishermanById, getListingById } from '@/data/mockData';
 import { formatMoney, formatOrderDate, paymentStatusLabel } from '@/utils/orderUtils';
 
 export default function OrderDetails(){
   const {id}=useLocalSearchParams<{id?:string}>();
-  const {orders}=useMarketplace();
+  const {orders,getFishermanById,getListingById}=useMarketplace();
   const order=orders.find(v=>v.id===id);
-  if(!order)return <CustomerShell back title="Order details" hideNavPadding><DemoNotice>That order was not found in this demo session.</DemoNotice><ShopPrimaryButton label="My Orders" onPress={()=>router.replace('/customer/orders')}/></CustomerShell>;
+  if(!order)return <CustomerShell back title="Order details" hideNavPadding><ShopNotice>That order was not found.</ShopNotice><ShopPrimaryButton label="My Orders" onPress={()=>router.replace('/customer/orders')}/></CustomerShell>;
   const seller=getFishermanById(order.sellerId);
   return <CustomerShell back title="Order details" subtitle="C16 · Your order summary" hideNavPadding>
-    <DemoNotice>{order.isSample?'Sample order created for UI preview. This does not represent a real purchase.':'Demo order · No real seafood delivery or payment has been arranged.'}</DemoNotice>
     <View style={s.hero}><Text style={s.overline}>ORDER REFERENCE</Text><Text style={s.orderId}>{order.id}</Text><Text style={s.date}>Placed {formatOrderDate(order.createdAt)}</Text><View style={{alignSelf:'flex-start',marginTop:14}}><OrderStatusPill status={order.status}/></View></View>
     <ShopHeading title="Ordered seafood"/>
     <View style={s.card}>{order.items.map(item=>{
@@ -26,9 +24,8 @@ export default function OrderDetails(){
     <ShopHeading title="Delivery information"/>
     <View style={s.card}><Text style={s.addressName}>{order.customer.fullName} · {order.customer.phone}</Text><Text style={s.address}>{order.customer.address}, {order.customer.city}</Text>{order.customer.notes?<Text style={s.note}>Note: {order.customer.notes}</Text>:null}</View>
     <ShopHeading title="Payment"/>
-    <View style={s.card}><View style={s.detailRow}><Text style={s.detailLabel}>Method</Text><Text style={s.detailValue}>{order.paymentMethod==='cod'?'Cash on Delivery':'Online (demo)'}</Text></View><View style={s.detailRow}><Text style={s.detailLabel}>Status</Text><Text style={s.detailValue}>{paymentStatusLabel[order.paymentStatus]}</Text></View></View>
+    <View style={s.card}><View style={s.detailRow}><Text style={s.detailLabel}>Method</Text><Text style={s.detailValue}>{order.paymentMethod==='cod'?'Cash on Delivery':'Online'}</Text></View><View style={s.detailRow}><Text style={s.detailLabel}>Status</Text><Text style={s.detailValue}>{paymentStatusLabel[order.paymentStatus]}</Text></View></View>
     <CostSummary subtotal={order.subtotal} fee={order.deliveryFee} total={order.total}/>
-    {order.status==='awaiting_payment' && order.paymentMethod==='online'?<ShopPrimaryButton label="Retry simulated payment" onPress={()=>router.push({pathname:'/customer/payment-gateway',params:{id:order.id}})}/>:<ShopPrimaryButton label="View delivery progress" onPress={()=>router.push({pathname:'/customer/tracking/[id]',params:{id:order.id}})}/>}
     {seller?<ShopPrimaryButton alternate label="View fisherman profile" onPress={()=>router.push(`/customer/fisherman/${seller.id}` as never)}/>:null}
     <ShopPrimaryButton alternate label="Back to My Orders" onPress={()=>router.replace('/customer/orders')}/>
   </CustomerShell>;

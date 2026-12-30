@@ -68,7 +68,7 @@ export default function S16AddCatchScreen() {
     existingCatch && !matchedPreset ? existingCatch.species : '',
   );
   const [quantityKgText, setQuantityKgText] = useState(
-    existingCatch ? String(existingCatch.weightKg) : '25.0',
+    existingCatch ? String(existingCatch.weightKg) : '',
   );
   const [selectedGrade, setSelectedGrade] = useState(
     existingCatch?.grade || GRADES[0],

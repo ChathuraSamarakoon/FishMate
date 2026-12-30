@@ -295,7 +295,7 @@ export default function S17ExpensesScreen() {
                       {e.title}
                     </Text>
                     <Text numberOfLines={1} style={styles.receiptNoteText}>
-                      🧾 {e.receiptNote ?? 'Harbor station slip'}
+                      🧾 {e.receiptNote ?? ''}
                     </Text>
                   </View>
 

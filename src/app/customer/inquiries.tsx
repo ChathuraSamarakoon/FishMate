@@ -6,7 +6,6 @@ import { CustomerIcon } from '@/components/customer/Icon';
 import { InquiryCard, InquiryNotice } from '@/components/customer/InquiryUI';
 import { useMarketplace, type InquiryStatus } from '@/components/customer/MarketplaceContext';
 import { customerUi as c } from '@/components/customer/theme';
-import { getFishermanById, getListingById } from '@/data/mockData';
 import { filterInquiries } from '@/utils/inquiryUtils';
 
 const inquiryBanner = require('../../../assets/customer/inquiries-banner.png');
@@ -20,7 +19,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 ];
 
 export default function CustomerInquiriesScreen() {
-  const { inquiries } = useMarketplace();
+  const { inquiries, getFishermanById, getListingById } = useMarketplace();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const counts = useMemo(
@@ -43,7 +42,7 @@ export default function CustomerInquiriesScreen() {
         .toLowerCase()
         .includes(q);
     });
-  }, [inquiries, filter, query]);
+  }, [inquiries, filter, query, getListingById, getFishermanById]);
 
   return (
     <CustomerShell
@@ -179,10 +178,6 @@ export default function CustomerInquiriesScreen() {
         <CustomerIcon name="plus" color="#FFFFFF" size={19} />
         <Text style={styles.newButtonText}>Start a new inquiry</Text>
       </Pressable>
-      <Text style={styles.footnote}>
-        Sample records are included to demonstrate the filters and response states. New requests are
-        kept in app memory only.
-      </Text>
     </CustomerShell>
   );
 }

@@ -1,3 +1,5 @@
+> Historical UI notes. For the current Laravel sign-in flow, see [Authentication](AUTH-OTP-IMPLEMENTATION.md). Use registered accounts and API records for testing.
+
 # FishMate · Customer Inquiry Screens C05–C07
 
 This update builds on the user's provided `fishmate(3).zip` (Expo SDK 58 / React Native / TypeScript / Expo Router) and **preserves the existing splash, authentication, C01–C04 marketplace screens, and animated floating customer navigation**.
@@ -27,7 +29,7 @@ The app does not require new npm packages for this feature. When Laravel is adde
 
 1. Unzip project, open the project root in VS Code.
 2. Run `npm ci` and `npx expo start --clear`.
-3. Log in with the **demo customer** credentials (`0771234567` / `FishMate123`).
+Register a customer account and sign in with your own credentials.
 4. Customer Home → pick a fish → Fish Listing Details → **Ask seller** → C05. The selected fish and quantity should prefill.
 5. Select a suggestion or enter a message (at least 10 characters), optionally set a quantity within the listing's stock, then tap **Save demo inquiry**.
 6. C07 shows the confirmation. Choose **Back to my inquiries** and confirm the new Pending card appears in C06.

@@ -6,8 +6,7 @@ import { CustomerIcon } from '@/components/customer/Icon';
 import { InquiryNotice } from '@/components/customer/InquiryUI';
 import { useMarketplace } from '@/components/customer/MarketplaceContext';
 import { customerUi as c } from '@/components/customer/theme';
-import { getFishermanById, getListingById, getListingsBySellerId } from '@/data/mockData';
-import { getSession } from '@/services/demoAuth';
+import { getSession } from '@/services/authService';
 import { validateInquiryKg, validateInquiryMessage } from '@/utils/inquiryUtils';
 
 const suggestions = [
@@ -18,35 +17,36 @@ const suggestions = [
 
 export default function ConnectWithFisherman() {
   const { sellerId, listingId, quantityKg } = useLocalSearchParams<{ sellerId?: string; listingId?: string; quantityKg?: string }>();
+  const { createInquiry, getFishermanById, getListingById, getListingsBySellerId } = useMarketplace();
   const seller = getFishermanById(sellerId);
   const requestedListing = listingId ? getListingById(listingId) : undefined;
   const [selectedListingId, setSelectedListingId] = useState(() => requestedListing?.sellerId === sellerId ? requestedListing?.id ?? '' : '');
   const [kg, setKg] = useState(quantityKg ?? '');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const { createInquiry } = useMarketplace();
   const session = getSession();
   const listing = selectedListingId ? getListingById(selectedListingId) : undefined;
-  const availableListings = useMemo(() => getListingsBySellerId(sellerId), [sellerId]);
+  const availableListings = useMemo(() => getListingsBySellerId(sellerId), [sellerId, getListingsBySellerId]);
 
-  const submit = () => {
+  const submit = async () => {
     if (!seller) return;
     const messageError = validateInquiryMessage(message);
     if (messageError) { setError(messageError); return; }
     const qtyError = validateInquiryKg(kg, listing?.availableKg);
     if (qtyError) { setError(qtyError); return; }
     setError('');
-    const id = createInquiry({
+    const res = await createInquiry({
       sellerId: seller.id,
       ...(selectedListingId ? { listingId: selectedListingId } : {}),
       ...(kg.trim() ? { requestedKg: Number(kg) } : {}),
       message: message.trim(),
     });
-    router.replace({ pathname: '/customer/inquiry/[id]', params: { id, created: '1' } });
+    if (!res.ok) { setError(res.error); return; }
+    router.replace({ pathname: '/customer/inquiry/[id]', params: { id: res.id ?? '', created: '1' } });
   };
 
   if (!seller) return <CustomerShell back title="Connect with fisherman" hideNavPadding>
-    <Text style={styles.problem}>The selected seller could not be found in this demo.</Text>
+    <Text style={styles.problem}>The selected seller could not be found.</Text>
     <Pressable onPress={() => router.replace('/customer/search')} style={styles.primary}><Text style={styles.primaryLabel}>Explore fish listings</Text></Pressable>
   </CustomerShell>;
 
@@ -91,7 +91,7 @@ export default function ConnectWithFisherman() {
 
     <Text style={styles.sectionTitle}>2 · Add inquiry details</Text>
     <View style={styles.formCard}>
-      <View style={styles.customerRow}><CustomerIcon name="user" color={c.tealDark} size={19}/><View style={{ flex: 1 }}><Text style={styles.fieldLabel}>YOUR DETAILS (DEMO ACCOUNT)</Text><Text style={styles.fieldValue}>{session?.fullName ?? 'Guest customer'}{session?.phone ? ` · ${session.phone}` : ''}</Text></View></View>
+      <View style={styles.customerRow}><CustomerIcon name="user" color={c.tealDark} size={19}/><View style={{ flex: 1 }}><Text style={styles.fieldLabel}>YOUR DETAILS (ACCOUNT)</Text><Text style={styles.fieldValue}>{session?.fullName ?? 'Guest customer'}{session?.phone ? ` · ${session.phone}` : ''}</Text></View></View>
       {listing ? <>
         <Text style={styles.fieldLabel}>REQUESTED QUANTITY · OPTIONAL</Text>
         <View style={styles.quantityWrap}><TextInput value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="e.g. 1.5" placeholderTextColor="#96AAAD" accessibilityLabel="Requested quantity in kilograms" style={styles.quantityInput}/><Text style={styles.kgLabel}>kg</Text></View>
@@ -116,9 +116,9 @@ export default function ConnectWithFisherman() {
       <Text style={styles.counter}>{message.length}/500 characters</Text>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     </View>
-    <View style={styles.tipRow}><CustomerIcon name="check" color={c.tealDark} size={17}/><Text style={styles.tip}>This demo creates an inquiry record with Pending status. No real SMS, email or chat message is sent.</Text></View>
+    <View style={styles.tipRow}><CustomerIcon name="check" color={c.tealDark} size={17}/><Text style={styles.tip}>Check My Inquiries for replies.</Text></View>
     <Pressable accessibilityRole="button" onPress={submit} style={({ pressed }) => [styles.primary, pressed && { opacity: .87 }]}>
-      <CustomerIcon name="message" color="#FFFFFF" size={19}/><Text style={styles.primaryLabel}>Save demo inquiry</Text><Text style={styles.arrow}>›</Text>
+      <CustomerIcon name="message" color="#FFFFFF" size={19}/><Text style={styles.primaryLabel}>Save inquiry</Text><Text style={styles.arrow}>›</Text>
     </Pressable>
     <Pressable onPress={() => router.push('/customer/inquiries')} style={styles.secondary}><Text style={styles.secondaryLabel}>View my inquiries</Text></Pressable>
   </CustomerShell>;

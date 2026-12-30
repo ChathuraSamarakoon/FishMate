@@ -38,7 +38,7 @@ export default function S26PaymentDetailsScreen() {
     from?: string;
   }>();
 
-  const { transactions, updateTransactionStatus } = useFisherman();
+  const { transactions } = useFisherman();
   const [filter, setFilter] = useState<FilterTab>('all');
 
   // Find target transaction if specified in params
@@ -102,20 +102,11 @@ export default function S26PaymentDetailsScreen() {
   // Call customer shortcut
   const handleCallCustomer = () => {
     if (!activeTxn) return;
-    const phone = activeTxn.customerPhone || '077 344 1902';
+    const phone = activeTxn.customerPhone;
+    if (!phone) return Alert.alert('Contact number unavailable');
     Linking.openURL(`tel:${phone}`).catch(() => {
       Alert.alert('Phone Call', `Dialing ${phone} for ${activeTxn.customerName}`);
     });
-  };
-
-  // Quick toggle status for demo interactivity
-  const handleToggleStatus = (nextStatus: PaymentStatusType) => {
-    if (!activeTxn) return;
-    updateTransactionStatus(activeTxn.id, nextStatus);
-    Alert.alert(
-      'Payment Status Updated (Demo)',
-      `Transaction ${activeTxn.transactionRef} status updated to: ${nextStatus.toUpperCase()}.`,
-    );
   };
 
   // Status badge styling helper
@@ -168,20 +159,6 @@ export default function S26PaymentDetailsScreen() {
         <Text numberOfLines={1} style={styles.screenSub}>
           PAYMENT & SETTLEMENT RECORD
         </Text>
-      </View>
-
-      {/* 03. BEHAVIOR & VALIDATION: SECURITY SAFEGUARD BANNER */}
-      <View style={styles.securityBanner}>
-        <FishermanIcon name="sparkles" size={14} color="#0E7490" />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.securityTitle}>
-            Demo Data Only in Frontend (PCI-DSS Safeguard)
-          </Text>
-          <Text style={styles.securityBody}>
-            Real credit/debit card numbers or CVV codes are NEVER stored or requested.
-            All online transactions use simulated sandbox tokens and demo receipts.
-          </Text>
-        </View>
       </View>
 
       {/* 01. ACTIVE TRANSACTION SPOTLIGHT CARD */}
@@ -242,7 +219,7 @@ export default function S26PaymentDetailsScreen() {
               >
                 <FishermanIcon name="phone" size={12} color={ui.tealDark} />
                 <Text style={styles.callShortcutText}>
-                  {activeTxn.customerPhone || '077 344 1902'}
+                  {activeTxn.customerPhone || ''}
                 </Text>
               </Pressable>
             </View>
@@ -266,13 +243,8 @@ export default function S26PaymentDetailsScreen() {
               {activeTxn.paymentChannel ||
                 (activeTxn.method === 'COD'
                   ? 'Harbor delivery courier receives cash and remits to fisherman.'
-                  : 'Processed via LankaPay / Visa IPG (Demo Sandbox Token).')}
+                  : 'Online payment')}
             </Text>
-            {activeTxn.cardLastFour && (
-              <Text style={styles.cardTokenText}>
-                Simulated Card: Visa Ending in {activeTxn.cardLastFour}
-              </Text>
-            )}
             {activeTxn.bankAccountRef && (
               <Text style={styles.bankAccountText}>
                 Payout Destination: {activeTxn.bankAccountRef}
@@ -295,30 +267,6 @@ export default function S26PaymentDetailsScreen() {
             </Pressable>
           </View>
 
-          {/* DEMO STATUS OVERRIDE CONTROLS */}
-          <View style={styles.statusOverrideRow}>
-            <Text style={styles.overrideLabel}>Demo Status Switch:</Text>
-            {(['paid', 'pending', 'failed', 'refunded'] as const).map((st) => (
-              <Pressable
-                key={st}
-                accessibilityRole="button"
-                onPress={() => handleToggleStatus(st)}
-                style={[
-                  styles.overridePill,
-                  activeTxn.status === st && styles.overridePillActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.overridePillText,
-                    activeTxn.status === st && styles.overridePillTextActive,
-                  ]}
-                >
-                  {st.toUpperCase()}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
         </View>
       )}
 
