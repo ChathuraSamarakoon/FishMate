@@ -3,6 +3,7 @@ import {
   Alert,
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -69,6 +70,10 @@ export default function S06AddFishScreen() {
     PREPARATION_OPTIONS[1],
   ]);
   const [notes, setNotes] = useState('');
+  const [locationOverride, setLocationOverride] = useState<string>();
+  const location = locationOverride ?? profile.village;
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState('');
 
   // Validation errors
   const [nameError, setNameError] = useState('');
@@ -142,18 +147,24 @@ export default function S06AddFishScreen() {
 
   // 02. PUBLISH LISTING -> S05
   const handlePublish = async () => {
-    if (!profile.village.trim()) {
-      Alert.alert('Location required', 'Set your selling location in your profile before publishing.');
-      return;
-    }
-    if (!validateForm()) {
-      Alert.alert('Validation Error', 'Please correct the highlighted fields before publishing.');
+    if (publishing) return;
+    const village = location.trim();
+    const valid = validateForm();
+    if (!village || !valid) {
+      const message = !village
+        ? 'Enter a selling location for this catch.'
+        : 'Check the fish name, available quantity and price per kg.';
+      setPublishError(message);
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert('Unable to publish', message);
       return;
     }
 
     // Determine resolved stock label
     const resolvedStock = isZeroQty ? 'Unavailable' : stockStatus;
 
+    setPublishError('');
+    setPublishing(true);
     try {
       await addListing({
         id: `listing-${Date.now()}`,
@@ -169,7 +180,7 @@ export default function S06AddFishScreen() {
         freshness: freshness.trim(),
         rating: 0,
         reviewCount: 0,
-        location: profile.village || '',
+        location: village,
         deliveryEta: '',
         distance: '',
         image: selectedImage ?? tuna,
@@ -177,13 +188,23 @@ export default function S06AddFishScreen() {
         tags: selectedPrep,
         galleryImages: selectedImage ? [selectedImage] : [],
         listingDate: new Date().toISOString().slice(0, 10),
-        sellingLocation: `${profile.village} · ${profile.stallAddress ?? ''}`,
+        sellingLocation: village === profile.village.trim()
+          ? [village, profile.stallAddress].filter(Boolean).join(' · ')
+          : village,
       });
     } catch (error) {
-      Alert.alert('Unable to publish', error instanceof Error ? error.message : 'Please try again.');
+      setPublishing(false);
+      const message = error instanceof Error ? error.message : 'Please try again.';
+      setPublishError(message);
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert('Unable to publish', message);
       return;
     }
 
+    if (Platform.OS === 'web') {
+      router.replace('/fisherman/listings');
+      return;
+    }
     Alert.alert(
       'Catch Published! (S06)',
       `${weightNum} KG of ${customName} published at ${money(priceNum)}/kg (Total batch worth: ${money(totalBatchWorth)}).\n\nYour listing is now live in My Fish Listings (S05) and marketplace customer views.`,
@@ -220,7 +241,7 @@ export default function S06AddFishScreen() {
       onBack={handleCancel}
       rightIcon="check"
       rightLabel="Publish"
-      onRightPress={handlePublish}
+      onRightPress={publishing ? undefined : handlePublish}
     >
       <View style={styles.badgeRow}>
         <View style={styles.screenTag}>
@@ -486,6 +507,16 @@ export default function S06AddFishScreen() {
           })}
         </View>
 
+        <Text style={[styles.inputLabel, { marginTop: 12 }]}>Selling Location *</Text>
+        <TextInput
+          accessibilityLabel="Selling Location"
+          value={location}
+          onChangeText={setLocationOverride}
+          maxLength={120}
+          placeholder="Enter your village or harbor"
+          placeholderTextColor={ui.mutedLight}
+          style={styles.input}
+        />
         <Text style={[styles.inputLabel, { marginTop: 12 }]}>Seller Note / Harbor Pier Details</Text>
         <TextInput
           value={notes}
@@ -500,14 +531,16 @@ export default function S06AddFishScreen() {
 
       {/* 02. ACTION BUTTONS: PUBLISH LISTING & CANCEL -> S05 */}
       <View style={styles.actionsBar}>
+        {publishError ? <Text accessibilityRole="alert" style={styles.errorText}>{publishError}</Text> : null}
         <Pressable
+          disabled={publishing}
           accessibilityRole="button"
           accessibilityLabel="Publish Listing (S05)"
           onPress={handlePublish}
           style={styles.publishBtn}
         >
           <FishermanIcon name="check" size={17} color="#FFFFFF" />
-          <Text style={styles.publishBtnText}>Publish Listing (S05)</Text>
+          <Text style={styles.publishBtnText}>{publishing ? 'Publishing…' : 'Publish Listing (S05)'}</Text>
         </Pressable>
 
         <Pressable

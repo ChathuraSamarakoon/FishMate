@@ -232,16 +232,14 @@ export default function FishermanListingsScreen() {
           const isLimited = item.stockLabel === 'Limited stock';
 
           return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={`View ${item.name} details (S07)`}
-              onPress={() => handleOpenDetails(item.id)}
-              style={({ pressed }) => [
-                styles.listingCard,
-                pressed && styles.cardPressed,
-              ]}
-            >
+            <View key={item.id} style={styles.listingCard}>
+              {/* Keep the card target behind the independent stock and edit buttons. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`View ${item.name} details (S07)`}
+                onPress={() => handleOpenDetails(item.id)}
+                style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.cardPressed]}
+              />
               {/* PHOTO */}
               <View style={styles.imageWrap}>
                 <Image source={item.image} style={styles.listingImg} resizeMode="cover" />
@@ -330,7 +328,7 @@ export default function FishermanListingsScreen() {
                   </Pressable>
                 </View>
               </View>
-            </Pressable>
+            </View>
           );
         })
       )}
@@ -481,10 +479,11 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cardPressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.99 }],
+    backgroundColor: ui.softBlue,
+    borderRadius: 20,
   },
   imageWrap: {
+    pointerEvents: 'none',
     position: 'relative',
     width: 80,
     height: 80,
@@ -509,10 +508,12 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   listingBody: {
+    pointerEvents: 'box-none',
     flex: 1,
     minWidth: 0,
   },
   titlePriceRow: {
+    pointerEvents: 'none',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -536,11 +537,13 @@ const styles = StyleSheet.create({
     color: ui.muted,
   },
   categorySub: {
+    pointerEvents: 'none',
     fontSize: 11,
     color: ui.muted,
     marginTop: 2,
   },
   cardBottomRow: {
+    pointerEvents: 'box-none',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -548,6 +551,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   qtyPill: {
+    pointerEvents: 'none',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

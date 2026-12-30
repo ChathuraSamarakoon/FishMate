@@ -1,36 +1,20 @@
 import { useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
 import { FishermanShell } from '@/components/fisherman/FishermanShell';
 import { fishermanUi as ui } from '@/components/fisherman/theme';
 import { useFisherman } from '@/components/fisherman/FishermanContext';
-import { logoutUser } from '@/services/authService';
+import { FishermanLogoutButton } from '@/components/fisherman/FishermanLogoutButton';
 
 export default function A07AccountSettingsScreen() {
   const { profile } = useFisherman();
 
   const [appLanguage, setAppLanguage] = useState<'EN' | 'SI'>('EN');
-
-  const handleLogout = () => {
-    Alert.alert('Log Out', 'Are you sure you want to log out of your fisherman account?', [
-      {
-        text: 'Log Out',
-        style: 'destructive',
-        onPress: () => {
-          void logoutUser();
-          router.replace('/login');
-        },
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
-  };
 
   return (
     <FishermanShell
@@ -99,14 +83,7 @@ export default function A07AccountSettingsScreen() {
         </View>
       </View>
 
-      {/* LOGOUT BUTTON */}
-      <Pressable
-        accessibilityRole="button"
-        onPress={handleLogout}
-        style={styles.logoutBtn}
-      >
-        <Text style={styles.logoutBtnText}>Log Out of Fisherman Account</Text>
-      </Pressable>
+      <FishermanLogoutButton />
     </FishermanShell>
   );
 }
@@ -340,21 +317,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     color: ui.navy,
-  },
-  logoutBtn: {
-    backgroundColor: ui.surface,
-    borderWidth: 1,
-    borderColor: '#F3B4BB',
-    borderRadius: 16,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-    marginBottom: 24,
-  },
-  logoutBtnText: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: '#B84958',
   },
 });

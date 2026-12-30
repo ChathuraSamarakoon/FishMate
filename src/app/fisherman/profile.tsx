@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { FishermanLogoutButton } from '@/components/fisherman/FishermanLogoutButton';
 import { FishermanShell } from '@/components/fisherman/FishermanShell';
 import { FishermanIcon } from '@/components/fisherman/FishermanIcon';
 import { SectionHeader, money } from '@/components/fisherman/atoms';
@@ -182,6 +183,8 @@ export default function FishermanProfileScreen() {
           <FishermanIcon name="chevron-right" size={14} color={ui.muted} />
         </Pressable>
       </View>
+
+      {viewMode === 'manage' && <FishermanLogoutButton />}
 
       {/* 01. SELLER PROFILE CARD: PHOTO, NAME, VILLAGE, CONTACT */}
       <View style={styles.profileCard}>
